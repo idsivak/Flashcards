@@ -16,6 +16,9 @@
    LAYOUT yellow band with title + subject switch, set chips, then the card with answer buttons under it; phone stacks the same */
 :root{color-scheme:light dark;--bg:light-dark(#fff6d6,#1b1a24);--band:light-dark(#ffd23f,#3a3220);--ink:light-dark(#1d1a2f,#f4f1e8);--soft:light-dark(#5d5870,#b9b4c8);--card:light-dark(#ffffff,#2a2836);--line:light-dark(#e8dfc2,#403c50);--rule:light-dark(#f4b6bd,#7a3b45);--zh:light-dark(#d62839,#ff6b78);--en:light-dark(#2b59c3,#7ea2ff);--ok:light-dark(#1f9d55,#3ccf7a);--num:light-dark(#7b3fc4,#b88cff);--no:light-dark(#e2563f,#ff7a63)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mode{border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);background:var(--card);border-radius:999px;min-height:44px;padding:4px 14px;font:700 15px "Baloo 2",sans-serif;white-space:nowrap}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Andika",system-ui,sans-serif;overflow-x:clip}
@@ -124,7 +127,7 @@ body[data-fx=space] .streak{background:linear-gradient(135deg,#3d1a78,#3d8bff)}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <h1>Flash Cards</h1>
+  <div class="hd"><h1>Flash Cards</h1><button class="mode" id="lightdark" aria-label="Light or dark mode"></button></div>
   <div class="switch" role="group" aria-label="Subject">
     <button id="s-en" data-s="en" aria-pressed="true">English</button>
     <button id="s-zh" data-s="zh" aria-pressed="false">中文 Mandarin</button>
@@ -768,6 +771,20 @@ document.addEventListener("keydown", e => {
 let lastW = window.innerWidth;
 window.addEventListener("resize", () => { if (Math.abs(window.innerWidth - lastW) > 40 && R && R.queue[0] && /write|ndraw/.test(R.queue[0].type)) { lastW = window.innerWidth; render(); } });
 
+// ---------- Light / dark: follows the device until you pick one ----------
+const LD = {auto: ["🌗 Auto", "light"], light: ["☀️ Light", "dark"], dark: ["🌙 Dark", "auto"]};
+function applyLD() {
+  const m = LD[S.look] ? S.look : "auto";
+  if (m === "auto") delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = m;
+  const b = $("lightdark"); b.textContent = LD[m][0]; b.title = "Tap to switch to " + LD[m][1];
+}
+$("lightdark").addEventListener("click", e => {
+  e.stopPropagation();
+  S.look = LD[LD[S.look] ? S.look : "auto"][1]; save("fc-prefs", S); applyLD();
+  if (R && R.queue[0] && !(R.queue[0].type === "write" && !R.result)) render();   // redraw ink colours (not mid-character)
+});
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!LD[S.look] || S.look === "auto") render(); }); } catch (e) {}
+applyLD();
 applyTheme();
 startRound();
 }
