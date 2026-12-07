@@ -101,6 +101,9 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
 .verdict b{font:800 22px "Baloo 2",sans-serif;display:block}
 .verdict ul{margin:6px 0 0;padding:0;list-style:none;font-size:16px}
 .status{min-height:24px;color:var(--soft);font-weight:700;text-align:center}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.streak{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:51;pointer-events:none;font:800 clamp(30px,7vw,48px)/1 "Baloo 2",sans-serif;color:#fff;background:linear-gradient(135deg,#ff4f8b,#ffb000);padding:12px 26px;border-radius:999px;box-shadow:0 10px 30px rgba(255,80,120,.35);white-space:nowrap;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s}
+.streak.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 @media(max-width:600px){.card{aspect-ratio:auto;height:min(58svh,340px)}.act{font-size:18px}.keys{display:none}}
 @media(prefers-reduced-motion:reduce){.flip,.bar i{transition:none}}
 </style>
@@ -121,6 +124,7 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
   <div class="row" id="opts"></div>
   <div class="stage" id="stage"></div>
 </main>
+<canvas id="fx" aria-hidden="true"></canvas><div class="streak" id="streak" aria-live="polite"></div>
 <script src="lib/hanzi-writer.min.js"></script>
 <script src="lib/hanzi-data.js"></script>
 <script>
@@ -194,6 +198,65 @@ const S = Object.assign({subj:"en", enSet:"Trimester 1", zhSet:"Unit 1", deck:"c
 let stats = load("fc-stats", {});   // key -> {miss, ok}
 let R = null;                        // current round
 let writer = null, pad = null;       // live writing widgets
+let streak = 0;                      // correct answers in a row
+
+// ---------- Confetti: 1 right = small pop, 2 in a row = bigger, 3+ = confetti + glitter storm ----------
+const FX = {cv: null, g: null, parts: [], run: false, W: 0, H: 0};
+const COLORS = ["#ff4f8b", "#ffb000", "#2b59c3", "#1f9d55", "#7b3fc4", "#00b8d9", "#ff6b3d", "#ffd23f"];
+const GLITTER = ["#ffc400", "#f5a300", "#ffd700", "#b8c2d8", "#ff8fd8", "#9fd8ff"];
+const quiet = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+function fxSize() {
+  const cv = FX.cv, dpr = Math.min(2, window.devicePixelRatio || 1);
+  FX.W = window.innerWidth; FX.H = window.innerHeight;
+  cv.width = FX.W * dpr; cv.height = FX.H * dpr; FX.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function burst(x, y, n, power, spread, up, glitter) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + up + (Math.random() - .5) * spread, v = power * (.45 + Math.random() * .75);
+    const gl = glitter && Math.random() < .45;
+    FX.parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.3, vr: (Math.random() - .5) * .35,
+      w: gl ? 2 + Math.random() * 3 : 6 + Math.random() * 6, h: gl ? 0 : 9 + Math.random() * 8, gl,
+      shape: gl ? (Math.random() < .5 ? "star" : "dot") : (Math.random() < .25 ? "circle" : "rect"),
+      c: gl ? GLITTER[i % GLITTER.length] : COLORS[i % COLORS.length], t: 0, life: (gl ? 150 : 120) + Math.random() * 60, ph: Math.random() * 6.3});
+  }
+}
+function star(g, r) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = i % 2 ? r * .35 : r; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath(); g.fill(); }
+function fxTick() {
+  const g = FX.g; g.clearRect(0, 0, FX.W, FX.H);
+  FX.parts = FX.parts.filter(p => p.t < p.life && p.y < FX.H + 40);
+  for (const p of FX.parts) {
+    p.t++; p.vy += p.gl ? .1 : .22; p.vx *= .985; p.vy *= .985; p.x += p.vx + Math.sin(p.t / 9 + p.ph) * (p.gl ? .4 : .8); p.y += p.vy; p.r += p.vr;
+    const fade = Math.min(1, (p.life - p.t) / 30);
+    g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c;
+    if (p.gl) { g.globalAlpha = fade * (.45 + .55 * Math.abs(Math.sin(p.t / 4 + p.ph))); if (p.shape === "star") star(g, p.w * 1.8); else { g.beginPath(); g.arc(0, 0, p.w * .7, 0, 6.3); g.fill(); } }
+    else { g.globalAlpha = fade; if (p.shape === "circle") { g.beginPath(); g.arc(0, 0, p.w / 2, 0, 6.3); g.fill(); } else { g.scale(1, Math.cos(p.t / 6 + p.ph)); g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); } }
+    g.restore();
+  }
+  if (FX.parts.length) requestAnimationFrame(fxTick); else FX.run = false;
+}
+function showStreak(n) {
+  const el = $("streak"); if (!el) return;
+  el.textContent = n >= 10 ? `🌟 ${n} in a row! Amazing!` : n >= 5 ? `🔥 ${n} in a row!` : `✨ ${n} in a row!`;
+  el.classList.add("on"); clearTimeout(showStreak.t); showStreak.t = setTimeout(() => el.classList.remove("on"), 1400);
+}
+function celebrate(n) {
+  if (n >= 3) showStreak(n);
+  if (quiet()) return;
+  if (!FX.cv) { FX.cv = $("fx"); FX.g = FX.cv.getContext("2d"); fxSize(); window.addEventListener("resize", fxSize); }
+  const box = (document.querySelector("#card, .pad, .prompt") || document.body).getBoundingClientRect();
+  const x = box.left + box.width / 2, y = box.top + Math.min(box.height / 2, FX.H * .5);
+  if (n <= 1) burst(x, y, 45, 11, 1.3, 0, false);
+  else if (n === 2) { burst(x, y, 90, 14, 1.7, 0, false); burst(x, y, 20, 10, 2.4, 0, true); }
+  else {
+    const big = Math.min(1 + (n - 3) * .15, 1.6);                     // grows a little with longer streaks
+    burst(x, y, Math.round(120 * big), 17, 2, 0, true);
+    burst(0, FX.H * .75, Math.round(90 * big), 21, .8, .55, true);    // side cannons
+    burst(FX.W, FX.H * .75, Math.round(90 * big), 21, .8, -.55, true);
+    setTimeout(() => { for (let i = 0; i < 70 * big; i++) FX.parts.push({x: Math.random() * FX.W, y: -10 - Math.random() * 80, vx: (Math.random() - .5) * 2, vy: 1 + Math.random() * 2,
+      r: 0, vr: (Math.random() - .5) * .2, w: 2 + Math.random() * 3, h: 0, gl: true, shape: Math.random() < .6 ? "star" : "dot", c: GLITTER[i % GLITTER.length], t: 0, life: 200, ph: Math.random() * 6.3}); }, 250);
+  }
+  if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); }
+}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -222,6 +285,7 @@ function cardsFor() {
 }
 function startRound(list) {
   const base = list || cardsFor();
+  streak = 0;
   R = {queue: S.shuffle ? shuffle(base) : base.slice(), total: base.length, right: 0, missed: [], seen: new Set(), flipped: false, hint: false, result: null};
   render();
 }
@@ -415,8 +479,8 @@ function trickyHTML() {
 // ---------- Actions ----------
 function record(c, ok) {
   const k = keyOf(c), s = stats[k] || {miss:0, ok:0};
-  if (ok) { s.ok++; if (!R.seen.has(c.id) && !R.missed.some(m => m.id === c.id)) R.right++; }
-  else { s.miss++; if (!R.missed.some(m => m.id === c.id)) R.missed.push(c); }
+  if (ok) { s.ok++; if (!R.seen.has(c.id) && !R.missed.some(m => m.id === c.id)) R.right++; streak++; celebrate(streak); }
+  else { s.miss++; if (!R.missed.some(m => m.id === c.id)) R.missed.push(c); streak = 0; }
   R.seen.add(c.id);
   stats[k] = s; save("fc-stats", stats);
 }
