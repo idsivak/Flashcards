@@ -61,7 +61,8 @@ main{max-width:960px;margin:auto;padding:16px max(4vw,16px) 40px}
 .sent{font-size:clamp(20px,4vw,26px);margin-top:12px}
 .back .big-zh{font-size:clamp(48px,11vw,84px)}
 .back .emo{font-size:clamp(40px,9vw,60px)}
-.hintb{margin-top:10px;border:0;background:none;color:var(--en);font-weight:700;text-decoration:underline;min-height:36px}
+.en-under{font:700 clamp(26px,5.5vw,38px)/1.15 "Andika",sans-serif;color:var(--ink);margin-top:8px}
+.say:disabled{opacity:.35;cursor:not-allowed}
 .acts{width:min(100%,560px);display:grid;grid-template-columns:1fr auto 1fr;gap:10px}
 .act{border:0;border-radius:14px;min-height:60px;font:800 20px "Baloo 2",sans-serif;color:#fff}
 .act.no{background:var(--no)}.act.ok{background:var(--ok)}
@@ -451,7 +452,6 @@ function renderControls() {
     decks = chips("Deck", "deck", [["chars", "字 Characters"], ["pics", "🖼️ Pictures"], ["write", "✍️ Write it"]], S.deck);
     if (S.deck === "chars") opts += `<label class="tog"><input type="checkbox" id="o-py" ${S.pyFront ? "checked" : ""}> Show pinyin on front</label>`;
     if (S.deck === "write") modes = chips("Mode", "mode", [["easy", "🙂 Easy: trace the outline"], ["hard", "💪 Hard: from memory"]], S.wOutline ? "easy" : "hard");
-    if (S.deck === "write") opts += `<label class="tog"><input type="checkbox" id="o-wpy" ${S.wPy ? "checked" : ""}> Show pinyin</label>`;
   }
   if (S.subj === "num") {
     sets = chips("Numbers", "set", Object.keys(NUM_SETS).map(k => [k, k]), S.numSet);
@@ -476,9 +476,7 @@ function faces(c) {
   if (c.type === "chars") {
     return [`<span class="tag">Read it · what does it mean?</span><div class="big-zh${long}">${esc(c.h)}</div>${S.pyFront ? `<div class="py">${esc(py)}</div>` : ""}<span class="tap">Tap to flip</span>`, back];
   }
-  const hint = clue ? `<div class="clue">“${esc(clue)}”</div>` :
-    (R.hint ? `<div class="clue">“${esc(mean)}”</div>` : `<button class="hintb" id="hint">Need a hint?</button>`);
-  return [`<span class="tag">Say it in Chinese</span><div class="emo">${esc(emo)}</div>${hint}<span class="tap">Tap to flip</span>`, back];
+  return [`<span class="tag">Say it in Chinese</span><div class="emo">${esc(emo)}</div><div class="en-under" lang="en">${esc(mean)}</div><span class="tap">Tap to flip</span>`, back];
 }
 
 const lang = c => c.type === "en" || c.type === "nsay" || c.type === "ndraw" ? "en" : "zh";
@@ -517,6 +515,7 @@ function render() {
     <div class="card${R.flipped ? " on" : ""}" id="card" role="button" tabindex="0" aria-label="Flash card, tap to flip"><div class="flip"><div class="face front" lang="${lang(c)}">${f}</div><div class="face back" lang="${lang(c)}">${b}</div></div></div>
     <div class="acts"><button class="act no" id="no">✗ Not yet</button><button class="say" id="say" aria-label="Hear it">🔊</button><button class="act ok" id="ok">✓ Got it</button></div>
     <p class="keys">Keys: space = flip · ← not yet · → got it · S = hear it</p>` + trickyHTML();
+  updateSay();
 }
 
 // ----- Mandarin: write the character (stroke order checked) -----
@@ -551,7 +550,7 @@ function renderWrite(c) {
       <div class="py" style="margin-top:6px"><span lang="zh">${esc(c.h)}</span> · ${esc(py)}</div></div>`;
   }
   $("stage").innerHTML = meta() + `
-    <div class="prompt"><span class="emo">${esc(emo)}</span><div><div class="word">${esc(mean)}</div>${S.wPy || res ? `<div class="py">${esc(py)}</div>` : ""}</div></div>
+    <div class="prompt"><span class="emo">${esc(emo)}</span><div><div class="word">${esc(mean)}</div></div>${S.wOutline || res ? `<div class="word zhw" lang="zh">${esc(c.h)}</div>` : ""}<div class="py">${esc(py)}</div></div>
     <div class="pad" style="width:${size}px;height:${size}px">${gridSVG}<div class="hw" id="hw"></div></div>
     ${verdict}
     <div class="tools">${res ? `<button class="act ok" id="next" style="padding:0 26px">Next →</button><button class="tool" id="wretry">↺ Practice again</button>` :
@@ -644,7 +643,7 @@ function record(c, ok) {
 function advance(ok) {
   const c = R.queue.shift();
   if (!ok) R.queue.splice(Math.min(R.queue.length, 3), 0, c);   // comes back a few cards later
-  R.flipped = false; R.hint = false; R.result = null; R.scored = false; R.firstOk = false; R.strokes = null;
+  R.flipped = false; R.result = null; R.scored = false; R.firstOk = false; R.strokes = null;
   render();
 }
 function answer(ok) {
@@ -654,20 +653,39 @@ function answer(ok) {
   if (c.type === "ndraw" && !R.flipped) return;
   record(c, ok); advance(ok);
 }
+// What the 🔊 button says. It never gives away the answer: on cards where she has to read or name
+// something, it stays off until the card is flipped.
+function sayWhat(c) {
+  const f = R.flipped, en = t => ({t: t.replace(/\(.*?\)/g, "").replace(/\s*\/\s*/g, ", ").trim(), lg: "en-US"}), zh = t => ({t, lg: "zh-CN"});
+  switch (c.type) {
+    case "en":    return f ? [en(c.w)] : null;                                  // she reads the word
+    case "nsay":  return f ? [en(NUM_EN[c.n]), zh(numZh(c.n))] : null;          // she names the number
+    case "chars": return f ? [zh(c.h)] : null;                                  // she reads the character
+    case "pics":  return f ? [zh(c.h)] : [en(D[c.h][1])];                       // English prompt, Mandarin answer
+    case "write": return [zh(c.h)];                                             // hearing it doesn't show how to write it
+    case "ndraw": return S.numLang === "zh" ? [zh(numZh(c.n))] : [en(NUM_EN[c.n])];
+  }
+  return null;
+}
+function updateSay() {
+  const b = $("say"), c = R && R.queue[0]; if (!b || !c) return;
+  const off = !sayWhat(c);
+  b.disabled = off; b.title = off ? "Flip the card to hear the answer" : "Hear it";
+}
 function speak() {
   if (!R || !R.queue.length) return;
-  const c = R.queue[0];
-  const zhNum = c.type === "ndraw" && S.numLang === "zh";
-  const text = c.type === "en" ? c.w : c.type === "nsay" ? String(c.n) : c.type === "ndraw" ? (zhNum ? numZh(c.n) : NUM_EN[c.n]) : c.h;
-  const lg = c.type === "en" || c.type === "nsay" || (c.type === "ndraw" && !zhNum) ? "en-US" : "zh-CN";
+  const parts = sayWhat(R.queue[0]); if (!parts) return;
   try {
     const synth = window.speechSynthesis; if (!synth) return;
     synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lg; u.rate = .8;
-    const v = synth.getVoices().find(v => v.lang && v.lang.replace("_", "-").startsWith(lg.slice(0, 2)) && (lg === "en-US" || /CN|Hans/i.test(v.lang)));
-    if (v) u.voice = v;
-    synth.speak(u);
+    const voices = synth.getVoices();
+    for (const {t, lg} of parts) {
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = lg; u.rate = .8;
+      const v = voices.find(v => v.lang && v.lang.replace("_", "-").startsWith(lg.slice(0, 2)) && (lg === "en-US" || /CN|Hans/i.test(v.lang)));
+      if (v) u.voice = v;
+      synth.speak(u);
+    }
   } catch (e) {}
 }
 const setPrefs = p => { Object.assign(S, p); save("fc-prefs", S); startRound(); };
@@ -696,8 +714,7 @@ document.addEventListener("click", e => {
     return render();
   }
   if (t.dataset.deck) return setPrefs(S.subj === "num" ? {numDeck: t.dataset.deck} : {deck: t.dataset.deck});
-  if (t.id === "hint") { e.stopPropagation(); R.hint = true; R.flipped = false; return render(); }
-  if (t.id === "card") { R.flipped = !R.flipped; t.classList.toggle("on", R.flipped); return; }
+  if (t.id === "card") { R.flipped = !R.flipped; t.classList.toggle("on", R.flipped); updateSay(); return; }
   if (t.id === "ok") return answer(true);
   if (t.id === "no") return answer(false);
   if (t.id === "say") return speak();
@@ -731,7 +748,6 @@ document.addEventListener("change", e => {
   const id = e.target.id, v = e.target.checked;
   if (id === "o-shuf") setPrefs({shuffle: v});
   if (id === "o-py") { S.pyFront = v; save("fc-prefs", S); render(); }
-  if (id === "o-wpy") { S.wPy = v; save("fc-prefs", S); render(); }
   if (id === "o-nzh") { S.numLang = v ? "zh" : "en"; save("fc-prefs", S); render(); }
 });
 document.addEventListener("keydown", e => {
