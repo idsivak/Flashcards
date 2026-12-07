@@ -338,7 +338,14 @@ const meta = () => {
   const done = R.total - R.queue.filter(x => !R.seen.has(x.id)).length;
   return `<div class="meta"><span>${Math.min(done + 1, R.total)} of ${R.total}</span><div class="bar"><i style="width:${100 * done / R.total}%"></i></div><span>✓ ${R.right}</span></div>`;
 };
-const padSize = () => Math.max(240, Math.min($("stage").clientWidth, 460, window.innerHeight - 300));
+const padSize = () => Math.max(220, Math.min($("stage").clientWidth, 460, window.innerHeight - 340));
+// Keep the working area on screen: the pad takes touches for drawing, so she can't easily scroll past it on an iPad.
+function keepInView(el, block) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+  try { el.scrollIntoView({block, behavior: quiet() ? "auto" : "smooth"}); } catch (e) { el.scrollIntoView(); }
+}
 const gridSVG = `<svg class="grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g stroke="var(--rule)" stroke-width=".5" stroke-dasharray="2 2" fill="none"><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/></g><rect x="1" y="1" width="98" height="98" rx="4" fill="none" stroke="var(--line)" stroke-width="1"/></svg>`;
 
 function render() {
@@ -386,8 +393,8 @@ function whyMistake(ch, d) {
 }
 function renderWrite(c) {
   const [py, mean, emo] = D[c.h];
-  const size = padSize();
   const res = R.result;
+  const size = res ? Math.min(padSize(), 200) : padSize();   // shrink once finished so the result and Next fit
   let verdict = `<div class="status" id="wstat">${S.wOutline ? "Trace the character, one stroke at a time." : "Write the character from memory, one stroke at a time."}</div>`;
   if (res) {
     const perfect = res.total === 0;
@@ -408,6 +415,7 @@ function renderWrite(c) {
     drawingColor: "#2b59c3", drawingWidth: Math.max(14, size / 22), highlightColor: "#1f9d55",
     strokeAnimationSpeed: 1, delayBetweenStrokes: 250, charDataLoader: (ch, ok) => ok(window.HZ_DATA[ch])
   });
+  if (res) keepInView($("next"), "end"); else keepInView(document.querySelector(".tools"), "end");
   if (!res) startQuiz(c);
 }
 function startQuiz(c) {
@@ -436,6 +444,7 @@ function renderDraw(c) {
     ${shown ? `<div class="acts" style="grid-template-columns:1fr 1fr"><button class="act no" id="no">✗ Not yet</button><button class="act ok" id="ok">✓ Got it</button></div>`
       : `<div class="acts" style="grid-template-columns:1fr"><button class="act ok" id="ncheck" style="background:var(--num)">Check my answer</button></div>`}` + trickyHTML();
   pad = makePad($("ncan"), R.strokes || (R.strokes = []));
+  keepInView(document.querySelector("#stage .acts"), "end");
 }
 function makePad(cv, strokes) {
   const box = cv.parentElement, dpr = window.devicePixelRatio || 1;
