@@ -5,7 +5,7 @@ A one-page flash card app for practicing English sight words, Mandarin words and
 - **English:** high-frequency words for Trimester 1, 2 and 3.
 - **中文 Characters:** each unit's high-frequency words and characters, with pinyin and meaning on the back.
 - **中文 Pictures:** an emoji picture on the front; say the Chinese word, then flip to see the characters and pinyin.
-- **中文 Write it:** the English meaning is shown; write the character (unit character tables only). Each stroke is checked for shape and order.
+- **中文 Write it:** the English meaning is shown; write the character (unit character tables only). Each stroke is checked for shape and order. Easy mode shows an outline to trace; Hard mode is from memory.
 - **Numbers – Say the number:** 1–20 shown as digits; say the name. The back shows the English and Chinese names.
 - **Numbers – Write the number:** the number word is shown (English or 中文); write the digits, then check the answer.
 

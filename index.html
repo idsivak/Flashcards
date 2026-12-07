@@ -31,6 +31,7 @@ h1{font:800 clamp(28px,5vw,40px)/1.05 "Baloo 2",sans-serif;margin:0;letter-spaci
 .switch button[aria-pressed=true][data-s=num]{background:var(--num);color:#fff}
 .switch{flex-wrap:wrap}
 main{max-width:960px;margin:auto;padding:16px max(4vw,16px) 40px}
+.row:empty{display:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .lab{font-weight:700;color:var(--soft);margin-right:4px;font-size:15px}
 .chip{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 14px;min-height:44px;font-weight:700}
@@ -116,6 +117,7 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
 <main id="app">
   <div class="row" id="sets"></div>
   <div class="row" id="decks"></div>
+  <div class="row" id="modes"></div>
   <div class="row" id="opts"></div>
   <div class="stage" id="stage"></div>
 </main>
@@ -196,7 +198,7 @@ let writer = null, pad = null;       // live writing widgets
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const prefix = () => S.subj === "en" ? "en:" : S.subj === "num" ? (S.numDeck === "draw" ? "nd:" : "num:") : (S.deck === "write" ? "zw:" : "zh:");
+const prefix = () => S.subj === "en" ? "en:" : S.subj === "num" ? (S.numDeck === "draw" ? "nd:" : "num:") : (S.deck === "write" ? (S.wOutline ? "ze:" : "zw:") : "zh:");
 const keyOf = c => prefix() + c.id;
 const labelOf = c => c.type === "en" ? c.w : (c.type === "nsay" || c.type === "ndraw") ? String(c.n) : c.h;
 
@@ -230,20 +232,21 @@ function renderControls() {
   for (const s of ["en", "zh", "num"]) $("s-" + s).setAttribute("aria-pressed", S.subj === s);
   const chips = (name, attr, items, cur) => `<span class="lab">${name}</span>` +
     items.map(([v, t]) => `<button class="chip" data-${attr}="${esc(v)}" aria-pressed="${v === cur}">${esc(t)}</button>`).join("");
-  let sets = "", decks = "", opts = `<label class="tog"><input type="checkbox" id="o-shuf" ${S.shuffle ? "checked" : ""}> Shuffle</label>`;
+  let sets = "", decks = "", modes = "", opts = `<label class="tog"><input type="checkbox" id="o-shuf" ${S.shuffle ? "checked" : ""}> Shuffle</label>`;
   if (S.subj === "en") sets = chips("Trimester", "set", [...Object.keys(EN).map(k => [k, k]), ["All", "All words"]], S.enSet);
   if (S.subj === "zh") {
     sets = chips("Unit", "set", [...Object.keys(ZH).map(k => [k, k]), ["All", "All units"]], S.zhSet);
     decks = chips("Deck", "deck", [["chars", "字 Characters"], ["pics", "🖼️ Pictures"], ["write", "✍️ Write it"]], S.deck);
     if (S.deck === "chars") opts += `<label class="tog"><input type="checkbox" id="o-py" ${S.pyFront ? "checked" : ""}> Show pinyin on front</label>`;
-    if (S.deck === "write") opts += `<label class="tog"><input type="checkbox" id="o-wpy" ${S.wPy ? "checked" : ""}> Show pinyin</label><label class="tog"><input type="checkbox" id="o-wol" ${S.wOutline ? "checked" : ""}> Tracing outline</label>`;
+    if (S.deck === "write") modes = chips("Mode", "mode", [["easy", "🙂 Easy: trace the outline"], ["hard", "💪 Hard: from memory"]], S.wOutline ? "easy" : "hard");
+    if (S.deck === "write") opts += `<label class="tog"><input type="checkbox" id="o-wpy" ${S.wPy ? "checked" : ""}> Show pinyin</label>`;
   }
   if (S.subj === "num") {
     sets = chips("Numbers", "set", Object.keys(NUM_SETS).map(k => [k, k]), S.numSet);
     decks = chips("Deck", "deck", [["say", "🗣️ Say the number"], ["draw", "✏️ Write the number"]], S.numDeck);
     if (S.numDeck === "draw") opts += `<label class="tog"><input type="checkbox" id="o-nzh" ${S.numLang === "zh" ? "checked" : ""}> Number words in 中文</label>`;
   }
-  $("sets").innerHTML = sets; $("decks").innerHTML = decks; $("opts").innerHTML = opts;
+  $("sets").innerHTML = sets; $("decks").innerHTML = decks; $("modes").innerHTML = modes; $("opts").innerHTML = opts;
 }
 
 function faces(c) {
@@ -321,10 +324,10 @@ function renderWrite(c) {
   const [py, mean, emo] = D[c.h];
   const size = padSize();
   const res = R.result;
-  let verdict = `<div class="status" id="wstat">Write the character, one stroke at a time.</div>`;
+  let verdict = `<div class="status" id="wstat">${S.wOutline ? "Trace the character, one stroke at a time." : "Write the character from memory, one stroke at a time."}</div>`;
   if (res) {
     const perfect = res.total === 0;
-    verdict = `<div class="verdict ${perfect ? "good" : "bad"}"><b>${perfect ? "Perfect! Right character, right stroke order ✓" : `Finished with ${res.total} mistake${res.total > 1 ? "s" : ""}`}</b>
+    verdict = `<div class="verdict ${perfect ? "good" : "bad"}"><b>${perfect ? (S.wOutline ? "Perfect tracing, right stroke order ✓" : "Perfect! Right character, right stroke order ✓") : `Finished with ${res.total} mistake${res.total > 1 ? "s" : ""}`}</b>
       ${perfect ? "" : `<ul>${res.notes.map(n => `<li>Stroke ${n.s}: ${esc(n.why)}</li>`).join("")}</ul>`}
       <div class="py" style="margin-top:6px"><span lang="zh">${esc(c.h)}</span> · ${esc(py)}</div></div>`;
   }
@@ -453,6 +456,7 @@ document.addEventListener("click", e => {
   if (!t) return;
   if (t.dataset.s) return setPrefs({subj: t.dataset.s});
   if (t.dataset.set) return setPrefs(S.subj === "en" ? {enSet: t.dataset.set} : S.subj === "num" ? {numSet: t.dataset.set} : {zhSet: t.dataset.set});
+  if (t.dataset.mode) return setPrefs({wOutline: t.dataset.mode === "easy"});
   if (t.dataset.deck) return setPrefs(S.subj === "num" ? {numDeck: t.dataset.deck} : {deck: t.dataset.deck});
   if (t.id === "hint") { e.stopPropagation(); R.hint = true; R.flipped = false; return render(); }
   if (t.id === "card") { R.flipped = !R.flipped; t.classList.toggle("on", R.flipped); return; }
@@ -490,7 +494,6 @@ document.addEventListener("change", e => {
   if (id === "o-shuf") setPrefs({shuffle: v});
   if (id === "o-py") { S.pyFront = v; save("fc-prefs", S); render(); }
   if (id === "o-wpy") { S.wPy = v; save("fc-prefs", S); render(); }
-  if (id === "o-wol") { S.wOutline = v; save("fc-prefs", S); R.result = null; render(); }
   if (id === "o-nzh") { S.numLang = v ? "zh" : "en"; save("fc-prefs", S); render(); }
 });
 document.addEventListener("keydown", e => {
