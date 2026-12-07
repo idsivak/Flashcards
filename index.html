@@ -104,6 +104,17 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 #rb{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:52;transition:opacity .9s}
 #uni{position:fixed;left:0;top:0;width:clamp(150px,22vw,230px);pointer-events:none;z-index:53;display:none;will-change:transform}
+#uni svg,#goal svg{display:block;width:100%;height:auto}
+body[data-fx=soccer] #uni{width:clamp(70px,10vw,110px)}
+#goal{position:fixed;right:max(2vw,8px);width:clamp(130px,20vw,210px);pointer-events:none;z-index:52;display:none;transform-origin:50% 100%}
+#goal.shake{animation:net .5s ease-in-out 2}
+@keyframes net{25%{transform:scale(1.06,.96)}50%{transform:scale(.97,1.03)}75%{transform:scale(1.03,.98)}}
+body[data-fx=trucks] .streak{background:linear-gradient(135deg,#ff6b00,#ffb000)}
+body[data-fx=soccer] .streak{background:linear-gradient(135deg,#138a48,#3ccf7a)}
+body[data-fx=space] .streak{background:linear-gradient(135deg,#3d1a78,#3d8bff)}
+.themes{width:min(100%,560px);margin-top:14px}
+.th{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 14px;min-height:44px;font-weight:700}
+.th[aria-pressed=true]{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,var(--card))}
 .streak{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:51;pointer-events:none;font:800 clamp(30px,7vw,48px)/1 "Baloo 2",sans-serif;color:#fff;background:linear-gradient(135deg,#ff4f8b,#ffb000);padding:12px 26px;border-radius:999px;box-shadow:0 10px 30px rgba(255,80,120,.35);white-space:nowrap;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s}
 .streak.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 @media(max-width:600px){.card{aspect-ratio:auto;height:min(58svh,340px)}.act{font-size:18px}.keys{display:none}}
@@ -125,29 +136,10 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
   <div class="row" id="modes"></div>
   <div class="row" id="opts"></div>
   <div class="stage" id="stage"></div>
+  <div class="stage"><div class="row themes" id="themes"></div></div>
 </main>
 <canvas id="fx" aria-hidden="true"></canvas><canvas id="rb" aria-hidden="true"></canvas>
-<svg id="uni" viewBox="0 0 200 160" aria-hidden="true">
-  <g stroke="#9d86cf" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M44 74C22 62 6 80 12 104C17 92 26 88 34 92C22 100 22 116 30 124C32 106 42 96 52 88Z" fill="#ff7eb6"/>
-    <path d="M40 80C28 78 20 88 22 98C28 90 34 88 42 90Z" fill="#a98bff" stroke="none"/>
-    <path d="M62 94L36 122L44 130L74 102Z" fill="#f3eefc"/><path d="M36 122L30 128L38 136L44 130Z" fill="#c9b6f2"/>
-    <path d="M72 98L54 128L63 133L84 104Z" fill="#ffffff"/><path d="M54 128L50 135L59 139L63 133Z" fill="#c9b6f2"/>
-    <ellipse cx="86" cy="84" rx="46" ry="26" fill="#ffffff"/>
-    <path d="M112 96L146 112L142 121L104 104Z" fill="#f3eefc"/><path d="M146 112L154 114L150 123L142 121Z" fill="#c9b6f2"/>
-    <path d="M118 92L150 100L148 109L110 100Z" fill="#ffffff"/><path d="M150 100L158 101L156 110L148 109Z" fill="#c9b6f2"/>
-    <path d="M104 74C112 56 124 44 136 36L156 52C144 62 134 78 124 94Z" fill="#ffffff"/>
-    <ellipse cx="152" cy="50" rx="25" ry="15" transform="rotate(28 152 50)" fill="#ffffff"/>
-    <path d="M139 33L141 18L150 31Z" fill="#ffffff"/>
-    <path d="M147 32L170 4L156 37Z" fill="#ffd54a" stroke="#e0a800"/>
-    <path d="M151 27L160 24M155 21L164 17" stroke="#e0a800" fill="none"/>
-    <path d="M140 30C124 30 118 44 108 50C114 56 104 64 100 70C116 68 118 56 128 52C124 60 120 66 118 72C132 64 134 50 142 42Z" fill="#ff7eb6"/>
-    <path d="M140 30C132 34 128 40 124 46C130 44 134 40 140 38Z" fill="#a98bff" stroke="none"/>
-  </g>
-  <circle cx="154" cy="44" r="3" fill="#2b2240"/><circle cx="155" cy="43" r="1" fill="#fff"/>
-  <circle cx="164" cy="56" r="5" fill="#ff9ec7" opacity=".6"/>
-  <path d="M60 60l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#ffd54a"/>
-</svg><div class="streak" id="streak" aria-live="polite"></div>
+<div id="uni" aria-hidden="true"></div><div id="goal" aria-hidden="true"></div><div class="streak" id="streak" aria-live="polite"></div>
 <script src="lib/hanzi-writer.min.js"></script>
 <script src="lib/hanzi-data.js"></script>
 <script>
@@ -217,7 +209,7 @@ const store = (() => { try { return window.localStorage; } catch (e) { return nu
 const load = (k, d) => { try { const v = store && store.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const save = (k, v) => { try { store && store.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const S = Object.assign({subj:"en", enSet:"Trimester 1", zhSet:"Unit 1", deck:"chars", shuffle:true, pyFront:false,
-  wPy:false, wOutline:false, numSet:"1–20", numDeck:"say", numLang:"en"}, load("fc-prefs", {}));
+  wPy:false, wOutline:false, numSet:"1–20", numDeck:"say", numLang:"en", theme:"unicorn"}, load("fc-prefs", {}));
 let stats = load("fc-stats", {});   // key -> {miss, ok}
 let R = null;                        // current round
 let writer = null, pad = null;       // live writing widgets
@@ -225,7 +217,7 @@ let streak = 0;                      // correct answers in a row
 
 // ---------- Confetti: 1 right = small pop, 2 in a row = bigger, 3+ = confetti + glitter storm ----------
 const FX = {cv: null, g: null, parts: [], run: false, W: 0, H: 0};
-const COLORS = ["#ff4f8b", "#ffb000", "#2b59c3", "#1f9d55", "#7b3fc4", "#00b8d9", "#ff6b3d", "#ffd23f"];
+let COLORS = ["#ff4f8b", "#ffb000", "#2b59c3", "#1f9d55", "#7b3fc4", "#00b8d9", "#ff6b3d", "#ffd23f"];
 const GLITTER = ["#ffc400", "#f5a300", "#ffd700", "#b8c2d8", "#ff8fd8", "#9fd8ff"];
 const quiet = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 function fxSize() {
@@ -262,34 +254,124 @@ function showStreak(n) {
   el.textContent = n >= 10 ? `🌟 ${n} in a row! Amazing!` : n >= 5 ? `🔥 ${n} in a row!` : `✨ ${n} in a row!`;
   el.classList.add("on"); clearTimeout(showStreak.t); showStreak.t = setTimeout(() => el.classList.remove("on"), 1400);
 }
-// Every 5 in a row: a unicorn leaps across the screen on a rainbow.
-function unicorn() {
-  const el = $("uni"), cv = $("rb"); if (!el || !cv || unicorn.on) return;
-  unicorn.on = true;
+// ---------- Celebration themes: who leaps across the screen every 5 in a row ----------
+const SVG_UNI = `<svg viewBox="0 0 200 160"> <g stroke="#9d86cf" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"> <path d="M44 74C22 62 6 80 12 104C17 92 26 88 34 92C22 100 22 116 30 124C32 106 42 96 52 88Z" fill="#ff7eb6"/> <path d="M40 80C28 78 20 88 22 98C28 90 34 88 42 90Z" fill="#a98bff" stroke="none"/> <path d="M62 94L36 122L44 130L74 102Z" fill="#f3eefc"/><path d="M36 122L30 128L38 136L44 130Z" fill="#c9b6f2"/> <path d="M72 98L54 128L63 133L84 104Z" fill="#ffffff"/><path d="M54 128L50 135L59 139L63 133Z" fill="#c9b6f2"/> <ellipse cx="86" cy="84" rx="46" ry="26" fill="#ffffff"/> <path d="M112 96L146 112L142 121L104 104Z" fill="#f3eefc"/><path d="M146 112L154 114L150 123L142 121Z" fill="#c9b6f2"/> <path d="M118 92L150 100L148 109L110 100Z" fill="#ffffff"/><path d="M150 100L158 101L156 110L148 109Z" fill="#c9b6f2"/> <path d="M104 74C112 56 124 44 136 36L156 52C144 62 134 78 124 94Z" fill="#ffffff"/> <ellipse cx="152" cy="50" rx="25" ry="15" transform="rotate(28 152 50)" fill="#ffffff"/> <path d="M139 33L141 18L150 31Z" fill="#ffffff"/> <path d="M147 32L170 4L156 37Z" fill="#ffd54a" stroke="#e0a800"/> <path d="M151 27L160 24M155 21L164 17" stroke="#e0a800" fill="none"/> <path d="M140 30C124 30 118 44 108 50C114 56 104 64 100 70C116 68 118 56 128 52C124 60 120 66 118 72C132 64 134 50 142 42Z" fill="#ff7eb6"/> <path d="M140 30C132 34 128 40 124 46C130 44 134 40 140 38Z" fill="#a98bff" stroke="none"/> </g> <circle cx="154" cy="44" r="3" fill="#2b2240"/><circle cx="155" cy="43" r="1" fill="#fff"/> <circle cx="164" cy="56" r="5" fill="#ff9ec7" opacity=".6"/> <path d="M60 60l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#ffd54a"/> </svg>`;
+const SVG_TRUCK = `<svg viewBox="0 0 200 140"><g stroke="#1d1a2f" stroke-width="2.5" stroke-linejoin="round">
+  <rect x="44" y="26" width="9" height="34" rx="3" fill="#8d99ae"/><rect x="41" y="22" width="15" height="7" rx="2" fill="#5c6780"/>
+  <path d="M18 60H122V94H18Z" fill="#e63946"/>
+  <path d="M116 94V48Q116 38 126 38H150L174 64H184Q190 64 190 72V94Z" fill="#e63946"/>
+  <path d="M126 46H147L164 64H126Z" fill="#9fd8ff"/>
+  <rect x="18" y="74" width="172" height="7" fill="#ffd23f"/>
+  <rect x="28" y="94" width="154" height="10" rx="3" fill="#1d1a2f"/>
+  <circle cx="186" cy="74" r="4" fill="#fff3a0"/></g>
+  <g><circle cx="52" cy="110" r="28" fill="#1d1a2f"/><circle cx="52" cy="110" r="24" fill="none" stroke="#4a4f63" stroke-width="7" stroke-dasharray="6 5"/><circle cx="52" cy="110" r="11" fill="#c0c8d8"/><circle cx="52" cy="110" r="4" fill="#8d99ae"/>
+  <circle cx="154" cy="110" r="28" fill="#1d1a2f"/><circle cx="154" cy="110" r="24" fill="none" stroke="#4a4f63" stroke-width="7" stroke-dasharray="6 5"/><circle cx="154" cy="110" r="11" fill="#c0c8d8"/><circle cx="154" cy="110" r="4" fill="#8d99ae"/></g></svg>`;
+const SVG_BALL = `<svg viewBox="0 0 100 100"><defs><clipPath id="bc"><circle cx="50" cy="50" r="45"/></clipPath></defs>
+  <circle cx="50" cy="50" r="46" fill="#fff"/>
+  <g clip-path="url(#bc)" fill="#1d1a2f"><polygon points="50,36 63.3,45.7 58.2,61.3 41.8,61.3 36.7,45.7"/>
+  <polygon points="50,0 60,8 56,19 44,19 40,8"/><polygon points="97,34 96,47 85,50 79,40 86,30"/><polygon points="80,92 68,95 63,85 70,76 82,79"/>
+  <polygon points="20,92 18,79 30,76 37,85 32,95"/><polygon points="3,34 14,30 21,40 15,50 4,47"/></g>
+  <g stroke="#1d1a2f" stroke-width="2.5"><line x1="50" y1="36" x2="50" y2="19"/><line x1="63.3" y1="45.7" x2="79" y2="40"/><line x1="58.2" y1="61.3" x2="70" y2="76"/><line x1="41.8" y1="61.3" x2="30" y2="76"/><line x1="36.7" y1="45.7" x2="21" y2="40"/></g>
+  <circle cx="50" cy="50" r="46" fill="none" stroke="#1d1a2f" stroke-width="3"/><ellipse cx="34" cy="26" rx="10" ry="5" fill="#fff" opacity=".7" transform="rotate(-30 34 26)"/></svg>`;
+const SVG_ROCKET = `<svg viewBox="0 0 200 100"><g stroke="#5c6780" stroke-width="2.5" stroke-linejoin="round">
+  <path d="M52 27L30 3L82 23Z" fill="#e63946"/><path d="M52 73L30 97L82 77Z" fill="#e63946"/>
+  <rect x="18" y="39" width="16" height="22" rx="3" fill="#8d99ae"/>
+  <path d="M30 50C30 30 62 22 120 22C150 22 175 35 190 50C175 65 150 78 120 78C62 78 30 70 30 50Z" fill="#f1f3f8"/>
+  <path d="M150 25C170 31 182 41 190 50C182 59 170 69 150 75C160 62 160 38 150 25Z" fill="#e63946"/>
+  <circle cx="114" cy="50" r="14" fill="#3d8bff" stroke-width="4"/><path d="M60 50H86" stroke="#c0c8d8" stroke-width="5" stroke-linecap="round"/></g>
+  <circle cx="109" cy="45" r="4.5" fill="#cfe3ff"/></svg>`;
+const SVG_GOAL = `<svg viewBox="0 0 120 100"><g stroke="#c0c8d8" stroke-width="1.4">${[...Array(10)].map((_, i) => `<line x1="${16 + i * 10}" y1="12" x2="${16 + i * 10}" y2="95"/>`).join("")}${[...Array(8)].map((_, i) => `<line x1="10" y1="${20 + i * 10}" x2="114" y2="${20 + i * 10}"/>`).join("")}</g>
+  <path d="M10 97V9H114V97" fill="none" stroke="#5c6780" stroke-width="9" stroke-linejoin="round"/><path d="M10 97V9H114V97" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>`;
+const THEMES = {
+  unicorn: {name: "🦄 Unicorn", svg: SVG_UNI, ratio: .8, rot: "tilt", trail: "rainbow", tail: [-.32, .02],
+            colors: ["#ff4f8b", "#ffb000", "#2b59c3", "#1f9d55", "#7b3fc4", "#00b8d9", "#ff6b3d", "#ffd23f"]},
+  trucks:  {name: "🚚 Trucks", svg: SVG_TRUCK, ratio: .7, rot: "tilt", trail: "flame", tail: [-.3, -.18],
+            colors: ["#ffb000", "#ff6b00", "#e63946", "#1d1a2f", "#2b59c3", "#ffd23f", "#8d99ae"]},
+  soccer:  {name: "⚽ Soccer", svg: SVG_BALL, ratio: 1, rot: "spin", trail: "streak", tail: [-.2, 0], goal: true,
+            colors: ["#1f9d55", "#1d1a2f", "#3ccf7a", "#ffd23f", "#2b59c3", "#ffffff"]},
+  space:   {name: "🚀 Space", svg: SVG_ROCKET, ratio: .5, rot: "full", trail: "rocket", tail: [-.46, 0],
+            colors: ["#7b3fc4", "#3d8bff", "#00b8d9", "#b8c2d8", "#ff4f8b", "#ffd23f"]}
+};
+const theme = () => THEMES[S.theme] || THEMES.unicorn;
+function applyTheme() {
+  const th = theme();
+  document.body.dataset.fx = S.theme in THEMES ? S.theme : "unicorn";
+  COLORS = th.colors;
+  $("uni").innerHTML = th.svg; $("goal").innerHTML = th.goal ? SVG_GOAL : "";
+  $("themes").innerHTML = `<span class="lab">Celebration</span>` + Object.entries(THEMES).map(([k, v]) =>
+    `<button class="th" data-theme-pick="${k}" aria-pressed="${k === document.body.dataset.fx}">${v.name}</button>`).join("");
+}
+const wob = j => { const v = Math.sin(j * 12.9898) * 43758.5453; return v - Math.floor(v); };   // steady per-point jitter
+function drawTrail(g, trail, kind, bw) {
+  const n = trail.length;
+  if (kind === "rainbow") {
+    ["#ff4d4d", "#ff9f1a", "#ffe14d", "#3ccf7a", "#3d8bff", "#a05cff"].forEach((c, i) => {
+      g.strokeStyle = c; g.lineWidth = bw + 1; g.beginPath();
+      trail.forEach((pt, j) => { const o = (i - 2.5) * bw; j ? g.lineTo(pt.x, pt.y + o) : g.moveTo(pt.x, pt.y + o); });
+      g.stroke();
+    });
+    return;
+  }
+  if (kind === "streak") {
+    for (let k = -1; k <= 1; k++) {
+      g.beginPath(); g.lineWidth = bw * .55;
+      for (let j = Math.max(0, n - 45); j < n; j++) { const pt = trail[j]; j > n - 45 && j > 0 ? g.lineTo(pt.x, pt.y + k * bw * 1.4) : g.moveTo(pt.x, pt.y + k * bw * 1.4); }
+      g.strokeStyle = "rgba(29,26,47,.35)"; g.lineWidth = bw * .8; g.stroke(); g.strokeStyle = "#fff"; g.lineWidth = bw * .45; g.stroke();
+    }
+    return;
+  }
+  // flame + smoke (truck) or flame + stars (rocket)
+  for (let j = 0; j < n; j++) {
+    const pt = trail[j], age = n - 1 - j, jx = (wob(j) - .5) * bw * 1.4, jy = (wob(j + 7) - .5) * bw * 1.4;
+    if (kind === "rocket" && j % 5 === 0 && age < 160) {
+      g.globalAlpha = Math.max(0, 1 - age / 160); g.fillStyle = j % 10 ? "#ffd23f" : "#9fd8ff";
+      g.save(); g.translate(pt.x + jx * 2, pt.y + jy * 2); star(g, bw * .9); g.restore();
+    }
+    if (age > 70) continue;
+    if (age > 22) { g.globalAlpha = Math.max(0, .45 - (age - 22) / 110); g.fillStyle = kind === "rocket" ? "#c9b6f2" : "#9aa0ad";
+      g.beginPath(); g.arc(pt.x + jx, pt.y + jy - (age - 22) * .4, bw * (1 + (age - 22) / 18), 0, 6.3); g.fill(); continue; }
+    g.globalAlpha = .9; g.fillStyle = age < 5 ? "#fff3a0" : age < 12 ? "#ffb000" : "#ff5a1f";
+    g.beginPath(); g.arc(pt.x + jx * .5, pt.y + jy * .5, bw * (1.5 - age / 22), 0, 6.3); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+function leap() {
+  const el = $("uni"), cv = $("rb"), gl = $("goal"); if (!el || !cv || leap.on) return;
+  leap.on = true;
+  const th = theme();
   const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = W * dpr; cv.height = H * dpr; cv.style.opacity = 1;
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = "round"; g.lineJoin = "round";
   el.style.display = "block";
-  const uw = el.getBoundingClientRect().width, uh = uw * .8;
-  const x0 = -uw, x1 = W + uw * .2, base = H * .78, arc = Math.min(H * .55, base - uh * .2);
-  const bands = ["#ff4d4d", "#ff9f1a", "#ffe14d", "#3ccf7a", "#3d8bff", "#a05cff"], bw = Math.max(6, uw / 22);
+  const uw = el.getBoundingClientRect().width, uh = uw * th.ratio, base = H * .78;
+  let x1 = W + uw * .2;
+  if (th.goal) {
+    gl.style.display = "block"; gl.classList.remove("shake");
+    const gr = gl.getBoundingClientRect(); gl.style.top = (base + uh * .5 - gr.height) + "px";
+    x1 = W - gr.width * .55 - Math.max(W * .02, 8);
+  }
+  const x0 = -uw, arc = Math.min(H * .55, base - uh * .2), bw = Math.max(6, (th.goal ? uw * 2 : uw) / 22);
   const trail = [], T = 2300, t0 = performance.now();
   const at = t => ({x: x0 + (x1 - x0) * t, y: base - Math.sin(Math.PI * t) * arc});
   const step = now => {
     const t = Math.min(1, (now - t0) / T), p = at(t), q = at(Math.min(1, t + .01));
     const ang = Math.atan2(q.y - p.y, q.x - p.x);
-    el.style.transform = `translate(${p.x - uw * .5}px,${p.y - uh * .55}px) rotate(${ang * .6}rad)`;
-    trail.push({x: p.x - uw * .32, y: p.y + uh * .02});              // the rainbow streams from behind her
+    const rot = th.rot === "spin" ? t * 4 * Math.PI : th.rot === "full" ? ang : ang * .6;
+    el.style.transform = `translate(${p.x - uw * .5}px,${p.y - uh * .5}px) rotate(${rot}rad)`;
+    const a = th.rot === "spin" ? ang : rot, [tx, ty] = th.tail;     // trail starts at the back of the mascot
+    trail.push({x: p.x + Math.cos(a) * tx * uw - Math.sin(a) * ty * uw, y: p.y + Math.sin(a) * tx * uw + Math.cos(a) * ty * uw});
     g.clearRect(0, 0, W, H);
-    bands.forEach((c, i) => {
-      g.strokeStyle = c; g.lineWidth = bw + 1; g.beginPath();
-      trail.forEach((pt, j) => { const o = (i - 2.5) * bw; j ? g.lineTo(pt.x, pt.y + o) : g.moveTo(pt.x, pt.y + o); });
-      g.stroke();
-    });
-    if (FX.cv && Math.random() < .7) { burst(p.x - uw * .3, p.y, 3, 3, 3, 0, true); if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); } }
+    drawTrail(g, trail, th.trail, bw);
+    if (FX.cv && Math.random() < .7) { burst(trail[trail.length - 1].x, trail[trail.length - 1].y, 3, 3, 3, 0, true); if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); } }
     if (t < 1) return requestAnimationFrame(step);
-    el.style.display = "none"; cv.style.opacity = 0;
-    setTimeout(() => { g.clearRect(0, 0, W, H); unicorn.on = false; }, 950);
+    if (th.goal) {
+      gl.classList.add("shake");
+      const s = $("streak"); if (s) { s.textContent = "⚽ GOAL!"; s.classList.add("on"); clearTimeout(showStreak.t); showStreak.t = setTimeout(() => s.classList.remove("on"), 1400); }
+      if (FX.cv) { burst(p.x, p.y, 70, 13, 1.6, 0, true); if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); } }
+      setTimeout(() => { el.style.display = "none"; gl.style.display = "none"; }, 1100);
+    } else el.style.display = "none";
+    cv.style.opacity = 0;
+    setTimeout(() => { g.clearRect(0, 0, W, H); leap.on = false; }, th.goal ? 1200 : 950);
   };
   requestAnimationFrame(step);
 }
@@ -310,7 +392,7 @@ function celebrate(n) {
       r: 0, vr: (Math.random() - .5) * .2, w: 2 + Math.random() * 3, h: 0, gl: true, shape: Math.random() < .6 ? "star" : "dot", c: GLITTER[i % GLITTER.length], t: 0, life: 200, ph: Math.random() * 6.3}); }, 250);
   }
   if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); }
-  if (n >= 5 && n % 5 === 0) setTimeout(unicorn, 350);
+  if (n >= 5 && n % 5 === 0) setTimeout(leap, 350);
 }
 
 const $ = id => document.getElementById(id);
@@ -582,6 +664,11 @@ const setPrefs = p => { Object.assign(S, p); save("fc-prefs", S); startRound(); 
 document.addEventListener("click", e => {
   const t = e.target.closest("button") || e.target.closest("#card");
   if (!t) return;
+  if (t.dataset.themePick) {
+    S.theme = t.dataset.themePick; save("fc-prefs", S); applyTheme();
+    if (!quiet()) { if (!FX.cv) { FX.cv = $("fx"); FX.g = FX.cv.getContext("2d"); fxSize(); window.addEventListener("resize", fxSize); } leap(); }   // preview
+    return;
+  }
   if (t.dataset.s) return setPrefs({subj: t.dataset.s});
   if (t.dataset.set) return setPrefs(S.subj === "en" ? {enSet: t.dataset.set} : S.subj === "num" ? {numSet: t.dataset.set} : {zhSet: t.dataset.set});
   if (t.dataset.mode) return setPrefs({wOutline: t.dataset.mode === "easy"});
@@ -636,6 +723,7 @@ document.addEventListener("keydown", e => {
 let lastW = window.innerWidth;
 window.addEventListener("resize", () => { if (Math.abs(window.innerWidth - lastW) > 40 && R && R.queue[0] && /write|ndraw/.test(R.queue[0].type)) { lastW = window.innerWidth; render(); } });
 
+applyTheme();
 startRound();
 }
 </script>
