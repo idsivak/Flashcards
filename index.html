@@ -145,10 +145,11 @@ body[data-fx=space] .streak{background:linear-gradient(135deg,#3d1a78,#3d8bff)}
 <script>
 {
 // ---------- Word lists (from the spreadsheet) ----------
+// Each trimester lists only the words new that trimester (the sheet repeats earlier ones); pick several to mix them.
 const EN = {
   "Trimester 1": ["the","a","was","to","do","you","of"],
-  "Trimester 2": ["the","a","was","to","do","you","of","come","some","have","want","are","all","said"],
-  "Trimester 3": ["the","a","was","to","do","you","of","come","some","have","want","are","all","said","where","from","what","they","there","once","one","your","use"]
+  "Trimester 2": ["come","some","have","want","are","all","said"],
+  "Trimester 3": ["where","from","what","they","there","once","one","your","use"]
 };
 const SENT = {the:"The cat is big.",a:"I see a dog.",was:"It was fun!",to:"We go to school.",do:"What do you see?",you:"I love you.",of:"A cup of milk.",come:"Come here!",some:"I want some cake.",have:"I have a red ball.",want:"I want to play.",are:"We are friends.",all:"We all sing.",said:"Mom said yes.",where:"Where is my hat?",from:"A card from Grandma.",what:"What is that?",they:"They like to run.",there:"The book is over there.",once:"Once upon a time…",one:"I have one dog.",your:"Is this your bag?",use:"Use a pencil."};
 
@@ -208,8 +209,14 @@ const zhItems = (units, charsOnly) => {
 const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 const load = (k, d) => { try { const v = store && store.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const save = (k, v) => { try { store && store.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const S = Object.assign({subj:"en", enSet:"Trimester 1", zhSet:"Unit 1", deck:"chars", shuffle:true, pyFront:false,
+const S = Object.assign({subj:"en", enSets:["Trimester 1"], zhUnits:["Unit 1"], deck:"chars", shuffle:true, pyFront:false,
   wPy:false, wOutline:false, numSet:"1–20", numDeck:"say", numLang:"en", theme:"unicorn"}, load("fc-prefs", {}));
+{ // older saved settings had one set; turn them into lists
+  if (typeof S.enSet === "string") { S.enSets = S.enSet === "All" ? Object.keys(EN) : [S.enSet]; delete S.enSet; }
+  if (typeof S.zhSet === "string") { S.zhUnits = S.zhSet === "All" ? Object.keys(ZH) : [S.zhSet]; delete S.zhSet; }
+  S.enSets = (S.enSets || []).filter(k => EN[k]); if (!S.enSets.length) S.enSets = ["Trimester 1"];
+  S.zhUnits = (S.zhUnits || []).filter(k => ZH[k]); if (!S.zhUnits.length) S.zhUnits = ["Unit 1"];
+}
 let stats = load("fc-stats", {});   // key -> {miss, ok}
 let R = null;                        // current round
 let writer = null, pad = null;       // live writing widgets
@@ -409,7 +416,7 @@ function makeCard(id) {
 }
 function cardsFor() {
   if (S.subj === "en") {
-    const list = S.enSet === "All" ? EN["Trimester 3"] : EN[S.enSet];
+    const list = [...new Set(Object.keys(EN).filter(k => S.enSets.includes(k)).flatMap(k => EN[k]))];
     return list.map(w => ({id:w, type:"en", w}));
   }
   if (S.subj === "num") {
@@ -417,7 +424,7 @@ function cardsFor() {
     const out = []; for (let n = a; n <= b; n++) out.push({id:String(n), type: S.numDeck === "draw" ? "ndraw" : "nsay", n});
     return out;
   }
-  const units = S.zhSet === "All" ? Object.keys(ZH) : [S.zhSet];
+  const units = Object.keys(ZH).filter(k => S.zhUnits.includes(k));
   return zhItems(units, S.deck === "write").map(x => ({id:x.h, type:S.deck, h:x.h, k:x.k}));
 }
 function startRound(list) {
@@ -431,12 +438,16 @@ function startRound(list) {
 function renderControls() {
   document.body.className = S.subj;
   for (const s of ["en", "zh", "num"]) $("s-" + s).setAttribute("aria-pressed", S.subj === s);
+  const multi = (name, all, picked, allLabel) => `<span class="lab">${name}</span>` +
+    Object.keys(all).map(k => `<button class="chip" data-multi="${esc(k)}" aria-pressed="${picked.includes(k)}">${esc(k)}</button>`).join("") +
+    `<button class="chip" data-multi="All" aria-pressed="${picked.length === Object.keys(all).length}">${allLabel}</button>` +
+    `<span class="small">Tap more than one to mix them.</span>`;
   const chips = (name, attr, items, cur) => `<span class="lab">${name}</span>` +
     items.map(([v, t]) => `<button class="chip" data-${attr}="${esc(v)}" aria-pressed="${v === cur}">${esc(t)}</button>`).join("");
   let sets = "", decks = "", modes = "", opts = `<label class="tog"><input type="checkbox" id="o-shuf" ${S.shuffle ? "checked" : ""}> Shuffle</label>`;
-  if (S.subj === "en") sets = chips("Trimester", "set", [...Object.keys(EN).map(k => [k, k]), ["All", "All words"]], S.enSet);
+  if (S.subj === "en") sets = multi("Trimester", EN, S.enSets, "All words");
   if (S.subj === "zh") {
-    sets = chips("Unit", "set", [...Object.keys(ZH).map(k => [k, k]), ["All", "All units"]], S.zhSet);
+    sets = multi("Unit", ZH, S.zhUnits, "All units");
     decks = chips("Deck", "deck", [["chars", "字 Characters"], ["pics", "🖼️ Pictures"], ["write", "✍️ Write it"]], S.deck);
     if (S.deck === "chars") opts += `<label class="tog"><input type="checkbox" id="o-py" ${S.pyFront ? "checked" : ""}> Show pinyin on front</label>`;
     if (S.deck === "write") modes = chips("Mode", "mode", [["easy", "🙂 Easy: trace the outline"], ["hard", "💪 Hard: from memory"]], S.wOutline ? "easy" : "hard");
@@ -670,7 +681,15 @@ document.addEventListener("click", e => {
     return;
   }
   if (t.dataset.s) return setPrefs({subj: t.dataset.s});
-  if (t.dataset.set) return setPrefs(S.subj === "en" ? {enSet: t.dataset.set} : S.subj === "num" ? {numSet: t.dataset.set} : {zhSet: t.dataset.set});
+  if (t.dataset.set) return setPrefs({numSet: t.dataset.set});
+  if (t.dataset.multi) {               // units / trimesters: tap to add or remove; "All" picks every one
+    const all = Object.keys(S.subj === "en" ? EN : ZH), key = S.subj === "en" ? "enSets" : "zhUnits", v = t.dataset.multi;
+    let cur = S[key].slice();
+    if (v === "All") cur = all;
+    else if (cur.includes(v)) { if (cur.length > 1) cur = cur.filter(k => k !== v); }
+    else cur.push(v);
+    return setPrefs({[key]: all.filter(k => cur.includes(k))});
+  }
   if (t.dataset.mode) {               // switch Easy/Hard on the same card: keep the deck and position, fresh attempt
     S.wOutline = t.dataset.mode === "easy"; save("fc-prefs", S);
     if (R) { R.result = null; R.scored = false; R.firstOk = false; }

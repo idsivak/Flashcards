@@ -2,8 +2,8 @@
 
 A one-page flash card app for practicing English sight words, Mandarin words and characters, and numbers. Works on a phone, tablet or computer; the writing decks are made for an iPad with a stylus.
 
-- **English:** high-frequency words for Trimester 1, 2 and 3.
-- **中文 Characters:** each unit's high-frequency words and characters, with pinyin and meaning on the back.
+- **English:** high-frequency words for Trimester 1, 2 and 3. Each trimester holds only its new words; pick several trimesters to mix them.
+- **中文 Characters:** each unit's high-frequency words and characters, with pinyin and meaning on the back. Pick one unit to focus, or several to mix them.
 - **中文 Pictures:** an emoji picture on the front; say the Chinese word, then flip to see the characters and pinyin.
 - **中文 Write it:** the English meaning is shown; write the character (unit character tables only). Each stroke is checked for shape and order. Easy mode shows an outline to trace; Hard mode is from memory.
 - **Numbers – Say the number:** 1–20 shown as digits; say the name. The back shows the English and Chinese names.
