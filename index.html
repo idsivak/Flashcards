@@ -210,7 +210,7 @@ const zhItems = (units, charsOnly) => {
 const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 const load = (k, d) => { try { const v = store && store.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const save = (k, v) => { try { store && store.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const S = Object.assign({subj:"en", enSets:["Trimester 1"], zhUnits:["Unit 1"], deck:"chars", shuffle:true, pyFront:false,
+const S = Object.assign({subj:"en", enSets:["Trimester 1"], zhUnits:["Unit 1"], deck:"chars", shuffle:true, pyFront:false, pinyin:true,
   wPy:false, wOutline:false, numSet:"1–20", numDeck:"say", numLang:"en", theme:"unicorn"}, load("fc-prefs", {}));
 { // older saved settings had one set; turn them into lists
   if (typeof S.enSet === "string") { S.enSets = S.enSet === "All" ? Object.keys(EN) : [S.enSet]; delete S.enSet; }
@@ -407,6 +407,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const prefix = () => S.subj === "en" ? "en:" : S.subj === "num" ? (S.numDeck === "draw" ? "nd:" : "num:") : (S.deck === "write" ? (S.wOutline ? "ze:" : "zw:") : "zh:");
+// Pinyin can be hidden everywhere (teachers often add it later so it doesn't become a crutch).
+const pyDiv = t => S.pinyin ? `<div class="py">${esc(t)}</div>` : "";
 const keyOf = c => prefix() + c.id;
 const labelOf = c => c.type === "en" ? c.w : (c.type === "nsay" || c.type === "ndraw") ? String(c.n) : c.h;
 
@@ -445,17 +447,20 @@ function renderControls() {
     `<span class="small">Tap more than one to mix them.</span>`;
   const chips = (name, attr, items, cur) => `<span class="lab">${name}</span>` +
     items.map(([v, t]) => `<button class="chip" data-${attr}="${esc(v)}" aria-pressed="${v === cur}">${esc(t)}</button>`).join("");
+  const pinTog = `<label class="tog"><input type="checkbox" id="o-pin" ${S.pinyin ? "checked" : ""}> Show pinyin</label>`;
   let sets = "", decks = "", modes = "", opts = `<label class="tog"><input type="checkbox" id="o-shuf" ${S.shuffle ? "checked" : ""}> Shuffle</label>`;
   if (S.subj === "en") sets = multi("Trimester", EN, S.enSets, "All words");
   if (S.subj === "zh") {
     sets = multi("Unit", ZH, S.zhUnits, "All units");
     decks = chips("Deck", "deck", [["chars", "字 Characters"], ["pics", "🖼️ Pictures"], ["write", "✍️ Write it"]], S.deck);
-    if (S.deck === "chars") opts += `<label class="tog"><input type="checkbox" id="o-py" ${S.pyFront ? "checked" : ""}> Show pinyin on front</label>`;
+    opts += pinTog;
+    if (S.deck === "chars" && S.pinyin) opts += `<label class="tog"><input type="checkbox" id="o-py" ${S.pyFront ? "checked" : ""}> Pinyin on the front too</label>`;
     if (S.deck === "write") modes = chips("Mode", "mode", [["easy", "🙂 Easy: trace the outline"], ["hard", "💪 Hard: from memory"]], S.wOutline ? "easy" : "hard");
   }
   if (S.subj === "num") {
     sets = chips("Numbers", "set", Object.keys(NUM_SETS).map(k => [k, k]), S.numSet);
     decks = chips("Deck", "deck", [["say", "🗣️ Say the number"], ["draw", "✏️ Write the number"]], S.numDeck);
+    if (S.numDeck === "say" || S.numLang === "zh") opts += pinTog;
     if (S.numDeck === "draw") opts += `<label class="tog"><input type="checkbox" id="o-nzh" ${S.numLang === "zh" ? "checked" : ""}> Number words in 中文</label>`;
   }
   $("sets").innerHTML = sets; $("decks").innerHTML = decks; $("modes").innerHTML = modes; $("opts").innerHTML = opts;
@@ -468,13 +473,13 @@ function faces(c) {
   }
   if (c.type === "nsay") {
     return [`<span class="tag">Say the number</span><div class="big-num">${c.n}</div><span class="tap">Tap to flip</span>`,
-            `<span class="tag">Answer</span><div class="big-en" style="color:var(--num)">${esc(NUM_EN[c.n])}</div><div class="big-zh" style="font-size:clamp(40px,9vw,64px);margin-top:10px" lang="zh">${esc(numZh(c.n))}</div><div class="py">${esc(numPy(c.n))}</div>`];
+            `<span class="tag">Answer</span><div class="big-en" style="color:var(--num)">${esc(NUM_EN[c.n])}</div><div class="big-zh" style="font-size:clamp(40px,9vw,64px);margin-top:10px" lang="zh">${esc(numZh(c.n))}</div>${pyDiv(numPy(c.n))}`];
   }
   const [py, mean, emo, clue] = D[c.h];
   const long = c.h.length > 1 ? " long" : "";
-  const back = `<span class="tag">${esc(c.k)}</span><div class="big-zh">${esc(c.h)}</div><div class="py">${esc(py)}</div><div class="mean">${esc(emo)} ${esc(mean)}</div>`;
+  const back = `<span class="tag">${esc(c.k)}</span><div class="big-zh">${esc(c.h)}</div>${pyDiv(py)}<div class="mean">${esc(emo)} ${esc(mean)}</div>`;
   if (c.type === "chars") {
-    return [`<span class="tag">Read it · what does it mean?</span><div class="big-zh${long}">${esc(c.h)}</div>${S.pyFront ? `<div class="py">${esc(py)}</div>` : ""}<span class="tap">Tap to flip</span>`, back];
+    return [`<span class="tag">Read it · what does it mean?</span><div class="big-zh${long}">${esc(c.h)}</div>${S.pyFront ? pyDiv(py) : ""}<span class="tap">Tap to flip</span>`, back];
   }
   return [`<span class="tag">Say it in Chinese</span><div class="emo">${esc(emo)}</div><div class="en-under" lang="en">${esc(mean)}</div><span class="tap">Tap to flip</span>`, back];
 }
@@ -547,10 +552,10 @@ function renderWrite(c) {
     const perfect = res.total === 0;
     verdict = `<div class="verdict ${perfect ? "good" : "bad"}"><b>${perfect ? (S.wOutline ? "Perfect tracing, right stroke order ✓" : "Perfect! Right character, right stroke order ✓") : `Finished with ${res.total} mistake${res.total > 1 ? "s" : ""}`}</b>
       ${perfect ? "" : `<ul>${res.notes.map(n => `<li>Stroke ${n.s}: ${esc(n.why)}</li>`).join("")}</ul>`}
-      <div class="py" style="margin-top:6px"><span lang="zh">${esc(c.h)}</span> · ${esc(py)}</div></div>`;
+      <div class="py" style="margin-top:6px"><span lang="zh">${esc(c.h)}</span>${S.pinyin ? ` · ${esc(py)}` : ""}</div></div>`;
   }
   $("stage").innerHTML = meta() + `
-    <div class="prompt"><span class="emo">${esc(emo)}</span><div><div class="word">${esc(mean)}</div></div>${S.wOutline || res ? `<div class="word zhw" lang="zh">${esc(c.h)}</div>` : ""}<div class="py">${esc(py)}</div></div>
+    <div class="prompt"><span class="emo">${esc(emo)}</span><div><div class="word">${esc(mean)}</div></div>${S.wOutline || res ? `<div class="word zhw" lang="zh">${esc(c.h)}</div>` : ""}${pyDiv(py)}</div>
     <div class="pad" style="width:${size}px;height:${size}px">${gridSVG}<div class="hw" id="hw"></div></div>
     ${verdict}
     <div class="tools">${res ? `<button class="act ok" id="next" style="padding:0 26px">Next →</button><button class="tool" id="wretry">↺ Practice again</button>` :
@@ -582,7 +587,7 @@ function startQuiz(c) {
 // ----- Numbers: write the number with a stylus -----
 function renderDraw(c) {
   const size = padSize();
-  const word = S.numLang === "zh" ? `<div class="word zhw" lang="zh">${esc(numZh(c.n))}</div><div class="py">${esc(numPy(c.n))}</div>` : `<div class="word n">${esc(NUM_EN[c.n])}</div>`;
+  const word = S.numLang === "zh" ? `<div class="word zhw" lang="zh">${esc(numZh(c.n))}</div>${pyDiv(numPy(c.n))}` : `<div class="word n">${esc(NUM_EN[c.n])}</div>`;
   const shown = R.flipped;
   $("stage").innerHTML = meta() + `
     <div class="prompt"><div><div class="small">Write this number</div>${word}</div></div>
@@ -748,6 +753,7 @@ document.addEventListener("change", e => {
   const id = e.target.id, v = e.target.checked;
   if (id === "o-shuf") setPrefs({shuffle: v});
   if (id === "o-py") { S.pyFront = v; save("fc-prefs", S); render(); }
+  if (id === "o-pin") { S.pinyin = v; save("fc-prefs", S); render(); }
   if (id === "o-nzh") { S.numLang = v ? "zh" : "en"; save("fc-prefs", S); render(); }
 });
 document.addEventListener("keydown", e => {
