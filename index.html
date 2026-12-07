@@ -102,6 +102,8 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
 .verdict ul{margin:6px 0 0;padding:0;list-style:none;font-size:16px}
 .status{min-height:24px;color:var(--soft);font-weight:700;text-align:center}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+#rb{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:52;transition:opacity .9s}
+#uni{position:fixed;left:0;top:0;width:clamp(150px,22vw,230px);pointer-events:none;z-index:53;display:none;will-change:transform}
 .streak{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:51;pointer-events:none;font:800 clamp(30px,7vw,48px)/1 "Baloo 2",sans-serif;color:#fff;background:linear-gradient(135deg,#ff4f8b,#ffb000);padding:12px 26px;border-radius:999px;box-shadow:0 10px 30px rgba(255,80,120,.35);white-space:nowrap;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s}
 .streak.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 @media(max-width:600px){.card{aspect-ratio:auto;height:min(58svh,340px)}.act{font-size:18px}.keys{display:none}}
@@ -124,7 +126,28 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
   <div class="row" id="opts"></div>
   <div class="stage" id="stage"></div>
 </main>
-<canvas id="fx" aria-hidden="true"></canvas><div class="streak" id="streak" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas><canvas id="rb" aria-hidden="true"></canvas>
+<svg id="uni" viewBox="0 0 200 160" aria-hidden="true">
+  <g stroke="#9d86cf" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M44 74C22 62 6 80 12 104C17 92 26 88 34 92C22 100 22 116 30 124C32 106 42 96 52 88Z" fill="#ff7eb6"/>
+    <path d="M40 80C28 78 20 88 22 98C28 90 34 88 42 90Z" fill="#a98bff" stroke="none"/>
+    <path d="M62 94L36 122L44 130L74 102Z" fill="#f3eefc"/><path d="M36 122L30 128L38 136L44 130Z" fill="#c9b6f2"/>
+    <path d="M72 98L54 128L63 133L84 104Z" fill="#ffffff"/><path d="M54 128L50 135L59 139L63 133Z" fill="#c9b6f2"/>
+    <ellipse cx="86" cy="84" rx="46" ry="26" fill="#ffffff"/>
+    <path d="M112 96L146 112L142 121L104 104Z" fill="#f3eefc"/><path d="M146 112L154 114L150 123L142 121Z" fill="#c9b6f2"/>
+    <path d="M118 92L150 100L148 109L110 100Z" fill="#ffffff"/><path d="M150 100L158 101L156 110L148 109Z" fill="#c9b6f2"/>
+    <path d="M104 74C112 56 124 44 136 36L156 52C144 62 134 78 124 94Z" fill="#ffffff"/>
+    <ellipse cx="152" cy="50" rx="25" ry="15" transform="rotate(28 152 50)" fill="#ffffff"/>
+    <path d="M139 33L141 18L150 31Z" fill="#ffffff"/>
+    <path d="M147 32L170 4L156 37Z" fill="#ffd54a" stroke="#e0a800"/>
+    <path d="M151 27L160 24M155 21L164 17" stroke="#e0a800" fill="none"/>
+    <path d="M140 30C124 30 118 44 108 50C114 56 104 64 100 70C116 68 118 56 128 52C124 60 120 66 118 72C132 64 134 50 142 42Z" fill="#ff7eb6"/>
+    <path d="M140 30C132 34 128 40 124 46C130 44 134 40 140 38Z" fill="#a98bff" stroke="none"/>
+  </g>
+  <circle cx="154" cy="44" r="3" fill="#2b2240"/><circle cx="155" cy="43" r="1" fill="#fff"/>
+  <circle cx="164" cy="56" r="5" fill="#ff9ec7" opacity=".6"/>
+  <path d="M60 60l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#ffd54a"/>
+</svg><div class="streak" id="streak" aria-live="polite"></div>
 <script src="lib/hanzi-writer.min.js"></script>
 <script src="lib/hanzi-data.js"></script>
 <script>
@@ -239,6 +262,37 @@ function showStreak(n) {
   el.textContent = n >= 10 ? `🌟 ${n} in a row! Amazing!` : n >= 5 ? `🔥 ${n} in a row!` : `✨ ${n} in a row!`;
   el.classList.add("on"); clearTimeout(showStreak.t); showStreak.t = setTimeout(() => el.classList.remove("on"), 1400);
 }
+// Every 5 in a row: a unicorn leaps across the screen on a rainbow.
+function unicorn() {
+  const el = $("uni"), cv = $("rb"); if (!el || !cv || unicorn.on) return;
+  unicorn.on = true;
+  const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.opacity = 1;
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = "round"; g.lineJoin = "round";
+  el.style.display = "block";
+  const uw = el.getBoundingClientRect().width, uh = uw * .8;
+  const x0 = -uw, x1 = W + uw * .2, base = H * .78, arc = Math.min(H * .55, base - uh * .2);
+  const bands = ["#ff4d4d", "#ff9f1a", "#ffe14d", "#3ccf7a", "#3d8bff", "#a05cff"], bw = Math.max(6, uw / 22);
+  const trail = [], T = 2300, t0 = performance.now();
+  const at = t => ({x: x0 + (x1 - x0) * t, y: base - Math.sin(Math.PI * t) * arc});
+  const step = now => {
+    const t = Math.min(1, (now - t0) / T), p = at(t), q = at(Math.min(1, t + .01));
+    const ang = Math.atan2(q.y - p.y, q.x - p.x);
+    el.style.transform = `translate(${p.x - uw * .5}px,${p.y - uh * .55}px) rotate(${ang * .6}rad)`;
+    trail.push({x: p.x - uw * .32, y: p.y + uh * .02});              // the rainbow streams from behind her
+    g.clearRect(0, 0, W, H);
+    bands.forEach((c, i) => {
+      g.strokeStyle = c; g.lineWidth = bw + 1; g.beginPath();
+      trail.forEach((pt, j) => { const o = (i - 2.5) * bw; j ? g.lineTo(pt.x, pt.y + o) : g.moveTo(pt.x, pt.y + o); });
+      g.stroke();
+    });
+    if (FX.cv && Math.random() < .7) { burst(p.x - uw * .3, p.y, 3, 3, 3, 0, true); if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); } }
+    if (t < 1) return requestAnimationFrame(step);
+    el.style.display = "none"; cv.style.opacity = 0;
+    setTimeout(() => { g.clearRect(0, 0, W, H); unicorn.on = false; }, 950);
+  };
+  requestAnimationFrame(step);
+}
 function celebrate(n) {
   if (n >= 3) showStreak(n);
   if (quiet()) return;
@@ -256,6 +310,7 @@ function celebrate(n) {
       r: 0, vr: (Math.random() - .5) * .2, w: 2 + Math.random() * 3, h: 0, gl: true, shape: Math.random() < .6 ? "star" : "dot", c: GLITTER[i % GLITTER.length], t: 0, life: 200, ph: Math.random() * 6.3}); }, 250);
   }
   if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); }
+  if (n >= 5 && n % 5 === 0) setTimeout(unicorn, 350);
 }
 
 const $ = id => document.getElementById(id);
