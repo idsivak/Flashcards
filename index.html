@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Flash Cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@600;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, for a young reader and a parent: cheerful, clear, nothing fussy
+   IDEA a classroom flash card: white index card, ruled red margin line, held up big
+   PICTURE the card itself, large and centred, the word or emoji filling it
+   COLOUR sunflower yellow field, deep ink, Chinese red + English blue as subject colours, green/red answer buttons
+   TYPE Baloo 2 for headings, Andika (single-storey a, made for early readers) for English, Noto Sans SC for hanzi
+   LAYOUT yellow band with title + subject switch, set chips, then the card with answer buttons under it; phone stacks the same */
+:root{color-scheme:light dark;--bg:light-dark(#fff6d6,#1b1a24);--band:light-dark(#ffd23f,#3a3220);--ink:light-dark(#1d1a2f,#f4f1e8);--soft:light-dark(#5d5870,#b9b4c8);--card:light-dark(#ffffff,#2a2836);--line:light-dark(#e8dfc2,#403c50);--rule:light-dark(#f4b6bd,#7a3b45);--zh:light-dark(#d62839,#ff6b78);--en:light-dark(#2b59c3,#7ea2ff);--ok:light-dark(#1f9d55,#3ccf7a);--no:light-dark(#e2563f,#ff7a63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Andika",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--en);outline-offset:2px}
+.top{background:var(--band);padding:18px max(4vw,16px) 16px}
+.top-in{max-width:960px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{font:800 clamp(28px,5vw,40px)/1.05 "Baloo 2",sans-serif;margin:0;letter-spacing:-.02em}
+.switch{display:flex;background:var(--card);border-radius:999px;padding:4px;gap:4px}
+.switch button{border:0;background:none;border-radius:999px;padding:8px 18px;min-height:44px;font:700 17px "Baloo 2",sans-serif}
+.switch button[aria-pressed=true][data-s=en]{background:var(--en);color:#fff}
+.switch button[aria-pressed=true][data-s=zh]{background:var(--zh);color:#fff}
+main{max-width:960px;margin:auto;padding:16px max(4vw,16px) 40px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.lab{font-weight:700;color:var(--soft);margin-right:4px;font-size:15px}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 14px;min-height:44px;font-weight:700}
+.chip[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,var(--card))}
+.en .chip[aria-pressed=true]{color:var(--en)}.zh .chip[aria-pressed=true]{color:var(--zh)}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-weight:700;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--zh)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px;margin-top:6px}
+.meta{width:min(100%,560px);display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--soft);font-weight:700}
+.bar{flex:1;height:10px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.card{cursor:pointer;width:min(100%,560px);aspect-ratio:5/3.4;min-height:250px;perspective:1400px;border:0;background:none;padding:0}
+.flip{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.card.on .flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border-radius:18px;box-shadow:0 2px 0 var(--line),0 10px 24px rgba(40,30,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px 34px 20px;text-align:center;overflow:hidden;background-image:linear-gradient(var(--rule),var(--rule));background-size:100% 2px;background-repeat:no-repeat;background-position:0 46px}
+.back{transform:rotateY(180deg)}
+.tag{position:absolute;top:12px;left:16px;font:600 13px "Baloo 2",sans-serif;color:var(--soft)}
+.tap{position:absolute;bottom:10px;font-size:13px;color:var(--soft)}
+.big-en{font:700 clamp(56px,14vw,108px)/1 "Andika",sans-serif;color:var(--en)}
+.big-zh{font:500 clamp(64px,17vw,132px)/1.05 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+.big-zh.long{font-size:clamp(52px,13vw,104px)}
+.emo{font-size:clamp(64px,16vw,120px);line-height:1.1}
+.py{font:700 clamp(24px,5vw,34px)/1.2 "Andika",sans-serif;color:var(--zh);margin-top:6px}
+.mean{font-size:clamp(18px,3.6vw,22px);color:var(--soft);margin-top:4px}
+.clue{font-size:18px;color:var(--soft);margin-top:8px}
+.sent{font-size:clamp(20px,4vw,26px);margin-top:12px}
+.back .big-zh{font-size:clamp(48px,11vw,84px)}
+.back .emo{font-size:clamp(40px,9vw,60px)}
+.hintb{margin-top:10px;border:0;background:none;color:var(--en);font-weight:700;text-decoration:underline;min-height:36px}
+.acts{width:min(100%,560px);display:grid;grid-template-columns:1fr auto 1fr;gap:10px}
+.act{border:0;border-radius:14px;min-height:60px;font:800 20px "Baloo 2",sans-serif;color:#fff}
+.act.no{background:var(--no)}.act.ok{background:var(--ok)}
+.act:active{transform:translateY(2px)}
+.say{border:2px solid var(--line);background:var(--card);border-radius:14px;min-width:60px;min-height:60px;font-size:24px}
+.keys{font-size:13px;color:var(--soft);text-align:center}
+.done{width:min(100%,560px);background:var(--card);border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 10px 24px rgba(40,30,0,.12)}
+.done h2{font:800 34px/1.1 "Baloo 2",sans-serif;margin:0 0 6px}
+.score{font:800 clamp(56px,12vw,80px)/1 "Baloo 2",sans-serif;color:var(--ok)}
+.miss{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.miss span{background:color-mix(in srgb,var(--no) 14%,var(--card));border-radius:10px;padding:4px 10px;font-size:20px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.pill{border:0;border-radius:12px;padding:10px 18px;min-height:48px;font:800 17px "Baloo 2",sans-serif;background:var(--ink);color:var(--bg)}
+.pill.alt{background:var(--line);color:var(--ink)}
+details{width:min(100%,560px);margin-top:18px;background:var(--card);border-radius:14px;padding:12px 16px}
+summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
+.tricky{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tricky span{border:2px solid var(--line);border-radius:10px;padding:3px 10px}
+.tricky b{color:var(--no);font-size:13px;margin-left:4px}
+.small{font-size:14px;color:var(--soft)}
+.linkb{border:0;background:none;color:var(--no);font-weight:700;text-decoration:underline;padding:4px 0}
+@media(max-width:600px){.card{aspect-ratio:auto;height:min(58svh,340px)}.act{font-size:18px}.keys{display:none}}
+@media(prefers-reduced-motion:reduce){.flip,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <h1>Word Flash Cards</h1>
+  <div class="switch" role="group" aria-label="Subject">
+    <button id="s-en" data-s="en" aria-pressed="true">English</button>
+    <button id="s-zh" data-s="zh" aria-pressed="false">中文 Mandarin</button>
+  </div>
+</div></header>
+<main id="app">
+  <div class="row" id="sets"></div>
+  <div class="row" id="decks"></div>
+  <div class="row" id="opts"></div>
+  <div class="stage" id="stage"></div>
+</main>
+<script>
+{
+// ---------- Word lists (from the spreadsheet) ----------
+const EN = {
+  "Trimester 1": ["the","a","was","to","do","you","of"],
+  "Trimester 2": ["the","a","was","to","do","you","of","come","some","have","want","are","all","said"],
+  "Trimester 3": ["the","a","was","to","do","you","of","come","some","have","want","are","all","said","where","from","what","they","there","once","one","your","use"]
+};
+const SENT = {the:"The cat is big.",a:"I see a dog.",was:"It was fun!",to:"We go to school.",do:"What do you see?",you:"I love you.",of:"A cup of milk.",come:"Come here!",some:"I want some cake.",have:"I have a red ball.",want:"I want to play.",are:"We are friends.",all:"We all sing.",said:"Mom said yes.",where:"Where is my hat?",from:"A card from Grandma.",what:"What is that?",they:"They like to run.",there:"The book is over there.",once:"Once upon a time…",one:"I have one dog.",your:"Is this your bag?",use:"Use a pencil."};
+
+// hanzi: [pinyin, meaning, emoji, clue shown on picture card for words hard to draw]
+const D = {
+"妈妈":["māma","mom","👩"],"爸爸":["bàba","dad","👨"],"小":["xiǎo","small","🐭","small"],"我":["wǒ","I / me","🙋","I / me"],
+"开心":["kāixīn","happy","😄"],"有":["yǒu","have","🙋🍎","have"],"没有":["méiyǒu","don't have / there isn't","🙅🍎","don't have"],
+"红色":["hóngsè","red","🔴"],"蓝色":["lánsè","blue","🔵"],
+"一":["yī","one","1️⃣"],"二":["èr","two","2️⃣"],"三":["sān","three","3️⃣"],"四":["sì","four","4️⃣"],"五":["wǔ","five","5️⃣"],
+"六":["liù","six","6️⃣"],"七":["qī","seven","7️⃣"],"八":["bā","eight","8️⃣"],"九":["jiǔ","nine","9️⃣"],"十":["shí","ten","🔟"],
+"人":["rén","person","🧍"],"心":["xīn","heart","❤️"],"水":["shuǐ","water","💧"],"白":["bái","white","⚪"],
+"鸟":["niǎo","bird","🐦"],"猫":["māo","cat","🐱"],"狗":["gǒu","dog","🐶"],"树":["shù","tree","🌳"],"草":["cǎo","grass","🌱"],
+"要":["yào","want","🙏","want"],"你":["nǐ","you","👉","you"],"家":["jiā","home / family","🏠"],"森林":["sēnlín","forest","🌲🌲🌲"],
+"绿色":["lǜsè","green","🟢"],"黄色":["huángsè","yellow","🟡"],"吃":["chī","eat","😋🍴"],
+"牛":["niú","cow","🐮"],"羊":["yáng","sheep","🐑"],"土":["tǔ","soil / dirt","🟫","soil / dirt"],"花":["huā","flower","🌸"],
+"虫":["chóng","bug / worm","🐛"],"大":["dà","big","🐘","big"],"马":["mǎ","horse","🐴"],
+"火车":["huǒchē","train","🚂"],"飞机":["fēijī","airplane","✈️"],"看":["kàn","look / see","👀"],"玩具":["wánjù","toy","🧸"],
+"汽车":["qìchē","car","🚗"],"方":["fāng","square","🟥","square"],"和":["hé","and","🍎➕🍌","and"],"子":["zǐ","child / son","👶","child"],
+"工":["gōng","work","🛠️","work"],"衣":["yī","clothes","👕"],"这是":["zhè shì","this is","👇","this is…"],"什么":["shénme","what","❓","what?"],
+"火":["huǒ","fire","🔥"],"飞":["fēi","fly","🕊️","fly"],"车":["chē","vehicle / car","🚙"],"多":["duō","many / a lot","🍎🍎🍎🍎🍎","many"],"少":["shǎo","few / a little","🍎","few"],
+"星期":["xīngqī","week","📅","week"],"早上":["zǎoshang","morning","🌅","morning"],"风":["fēng","wind","🌬️"],"雪":["xuě","snow","❄️"],
+"年":["nián","year","🎆","year"],"个":["gè","(measure word) one of something","☝️🍎","measure word: 一__"],"两":["liǎng","two (of something)","✌️","two (of something)"],
+"秋天":["qiūtiān","autumn / fall","🍂"],"春天":["chūntiān","spring","🌷"],"冬天":["dōngtiān","winter","⛄"],"夏天":["xiàtiān","summer","🏖️"],
+"月":["yuè","moon / month","🌙"],"日":["rì","sun / day","☀️","sun / day"],"天":["tiān","sky / day","🌤️","sky / day"],"不":["bù","no / not","🚫","no / not"],
+"雨":["yǔ","rain","🌧️"],"手":["shǒu","hand","✋"],
+"喜欢":["xǐhuan","like","😍","like"],"学校":["xuéxiào","school","🏫"],"的":["de","'s / of (我的 = my)","🧸👧","'s (my, your…)"],
+"老师":["lǎoshī","teacher","🧑‍🏫"],"校长":["xiàozhǎng","principal","🏫👩‍💼","principal"],"她":["tā","she / her","👧","she"],
+"右":["yòu","right","➡️","right"],"中":["zhōng","middle","🎯","middle"],"左":["zuǒ","left","⬅️","left"],"工作":["gōngzuò","work / job","👷"],
+"学生":["xuéshēng","student","🧑‍🎓"],"他们":["tāmen","they / them","👥","they"],
+"书":["shū","book","📖"],"是":["shì","is / am / are","✅","is / am / are"],"生":["shēng","be born / grow","🐣","be born / grow"],
+"上":["shàng","up / on","⬆️","up"],"女":["nǚ","female / girl","👩","girl / female"],"下":["xià","down / under","⬇️","down"],"男":["nán","male / boy","👨","boy / male"]
+};
+const ZH = {
+  "Unit 1":{w:["妈妈","爸爸","小","我","开心","有","没有","红色","蓝色"],c:["一","二","三","四","五","六","七","八","九","十","人","心","水","白"]},
+  "Unit 2":{w:["鸟","猫","狗","树","草","要","你","家","森林","绿色","黄色","吃"],c:["牛","羊","土","花","虫","小","大","马"]},
+  "Unit 3":{w:["火车","飞机","看","玩具","汽车","方","和","子","工","衣","这是","什么"],c:["火","飞","车","多","少","子","衣"]},
+  "Unit 4":{w:["星期","早上","风","雪","年","个","两","秋天","春天","冬天","夏天"],c:["月","日","天","不","花","我","雨","手"]},
+  "Unit 5":{w:["喜欢","学校","的","老师","校长","她","右","中","左","家","工作","学生","他们"],c:["有","书","是","生","上","女","下","男"]}
+};
+const zhItems = units => {
+  const m = new Map();
+  for (const u of units) {
+    for (const h of ZH[u].w) m.set(h, {h, k:"Word"});
+    for (const h of ZH[u].c) m.set(h, m.has(h) && m.get(h).k !== "Character" ? {h, k:"Word & character"} : {h, k:"Character"});
+  }
+  return [...m.values()];
+};
+
+// ---------- State ----------
+const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+const load = (k, d) => { try { const v = store && store.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const save = (k, v) => { try { store && store.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const S = Object.assign({subj:"en", enSet:"Trimester 1", zhSet:"Unit 1", deck:"chars", shuffle:true, pyFront:false}, load("fc-prefs", {}));
+let stats = load("fc-stats", {});   // key -> {miss, ok}
+let R = null;                        // current round
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const keyOf = c => (S.subj === "en" ? "en:" : "zh:") + c.id;
+
+function cardsFor() {
+  if (S.subj === "en") {
+    const list = S.enSet === "All" ? EN["Trimester 3"] : EN[S.enSet];
+    return list.map(w => ({id:w, type:"en", w}));
+  }
+  const units = S.zhSet === "All" ? Object.keys(ZH) : [S.zhSet];
+  return zhItems(units).map(x => ({id:x.h, type:S.deck, h:x.h, k:x.k}));
+}
+function startRound(list) {
+  const base = list || cardsFor();
+  R = {queue: S.shuffle ? shuffle(base) : base.slice(), total: base.length, right: 0, missed: [], seen: new Set(), flipped: false, hint: false, all: base};
+  render();
+}
+
+// ---------- Rendering ----------
+function renderControls() {
+  document.body.className = S.subj;
+  $("s-en").setAttribute("aria-pressed", S.subj === "en");
+  $("s-zh").setAttribute("aria-pressed", S.subj === "zh");
+  const sets = S.subj === "en" ? [...Object.keys(EN), "All"] : [...Object.keys(ZH), "All"];
+  const cur = S.subj === "en" ? S.enSet : S.zhSet;
+  $("sets").innerHTML = `<span class="lab">${S.subj === "en" ? "Trimester" : "Unit"}</span>` +
+    sets.map(s => `<button class="chip" data-set="${esc(s)}" aria-pressed="${s === cur}">${esc(s === "All" ? (S.subj === "en" ? "All words" : "All units") : s)}</button>`).join("");
+  $("decks").innerHTML = S.subj === "zh" ? `<span class="lab">Deck</span>` +
+    [["chars","字 Characters"],["pics","🖼️ Pictures"]].map(([d, t]) => `<button class="chip" data-deck="${d}" aria-pressed="${S.deck === d}">${t}</button>`).join("") : "";
+  $("opts").innerHTML = `<label class="tog"><input type="checkbox" id="o-shuf" ${S.shuffle ? "checked" : ""}> Shuffle</label>` +
+    (S.subj === "zh" && S.deck === "chars" ? `<label class="tog"><input type="checkbox" id="o-py" ${S.pyFront ? "checked" : ""}> Show pinyin on front</label>` : "");
+}
+
+function faces(c) {
+  if (c.type === "en") {
+    return [`<span class="tag">Read the word</span><div class="big-en">${esc(c.w)}</div><span class="tap">Tap to flip</span>`,
+            `<span class="tag">In a sentence</span><div class="big-en" style="font-size:clamp(44px,10vw,72px)">${esc(c.w)}</div><div class="sent">${esc(SENT[c.w] || "")}</div>`];
+  }
+  const [py, mean, emo, clue] = D[c.h];
+  const long = c.h.length > 1 ? " long" : "";
+  const back = `<span class="tag">${esc(c.k)}</span><div class="big-zh">${esc(c.h)}</div><div class="py">${esc(py)}</div><div class="mean">${esc(emo)} ${esc(mean)}</div>`;
+  if (c.type === "chars") {
+    return [`<span class="tag">Read it · what does it mean?</span><div class="big-zh${long}">${esc(c.h)}</div>${S.pyFront ? `<div class="py">${esc(py)}</div>` : ""}<span class="tap">Tap to flip</span>`, back];
+  }
+  const hint = clue ? `<div class="clue">“${esc(clue)}”</div>` :
+    (R.hint ? `<div class="clue">“${esc(mean)}”</div>` : `<button class="hintb" id="hint">Need a hint?</button>`);
+  return [`<span class="tag">Say it in Chinese</span><div class="emo">${esc(emo)}</div>${hint}<span class="tap">Tap to flip</span>`, back];
+}
+
+function render() {
+  renderControls();
+  const st = $("stage");
+  if (!R) return;
+  if (!R.queue.length) {
+    const pct = R.total ? Math.round(100 * R.right / R.total) : 0;
+    const label = c => c.type === "en" ? c.w : c.h;
+    st.innerHTML = `<div class="done"><h2>${pct === 100 ? "Perfect! 🎉" : pct >= 70 ? "Great job! ⭐" : "Good practice! 💪"}</h2>
+      <div class="score">${R.right}/${R.total}</div><p class="small">right on the first try</p>
+      ${R.missed.length ? `<p><b>Keep practicing:</b></p><div class="miss">${R.missed.map(c => `<span lang="${c.type === "en" ? "en" : "zh"}">${esc(label(c))}</span>`).join("")}</div>` : ""}
+      <div class="btns">${R.missed.length ? `<button class="pill" id="again-miss">Practice these ${R.missed.length}</button>` : ""}<button class="pill ${R.missed.length ? "alt" : ""}" id="again">Start over</button></div></div>` + trickyHTML();
+    return;
+  }
+  const c = R.queue[0];
+  const [f, b] = faces(c);
+  const done = R.total - R.queue.filter(x => !R.seen.has(x.id)).length;
+  st.innerHTML = `<div class="meta"><span>${Math.min(done + 1, R.total)} of ${R.total}</span><div class="bar"><i style="width:${100 * done / R.total}%"></i></div><span>✓ ${R.right}</span></div>
+    <div class="card${R.flipped ? " on" : ""}" id="card" role="button" tabindex="0" aria-label="Flash card, tap to flip"><div class="flip"><div class="face front" lang="${c.type === "en" ? "en" : "zh"}">${f}</div><div class="face back" lang="${c.type === "en" ? "en" : "zh"}">${b}</div></div></div>
+    <div class="acts"><button class="act no" id="no">✗ Not yet</button><button class="say" id="say" aria-label="Hear it">🔊</button><button class="act ok" id="ok">✓ Got it</button></div>
+    <p class="keys">Keys: space = flip · ← not yet · → got it · S = hear it</p>` + trickyHTML();
+}
+
+function trickyHTML() {
+  const pre = S.subj === "en" ? "en:" : "zh:";
+  const list = Object.entries(stats).filter(([k, v]) => k.startsWith(pre) && v.miss > 0).sort((a, b) => b[1].miss - a[1].miss).slice(0, 30);
+  return `<details><summary>Tricky words (${list.length})</summary>
+    ${list.length ? `<div class="tricky">${list.map(([k, v]) => `<span>${esc(k.slice(3))}<b>✗${v.miss}</b></span>`).join("")}</div>
+    <button class="pill alt" id="drill">Practice tricky words</button> <button class="linkb" id="reset">Clear history</button>`
+      : `<p class="small">Words she misses will collect here so you can drill them later.</p>`}
+    <p class="small">Saved on this device only.</p></details>`;
+}
+
+// ---------- Actions ----------
+function answer(ok) {
+  if (!R || !R.queue.length) return;
+  const c = R.queue.shift();
+  const k = keyOf(c);
+  const s = stats[k] || {miss:0, ok:0};
+  const first = !R.seen.has(c.id);
+  R.seen.add(c.id);
+  if (ok) { s.ok++; if (first && !R.missed.some(m => m.id === c.id)) R.right++; }
+  else {
+    s.miss++;
+    if (!R.missed.some(m => m.id === c.id)) R.missed.push(c);
+    R.queue.splice(Math.min(R.queue.length, 3), 0, c);   // comes back a few cards later
+  }
+  stats[k] = s; save("fc-stats", stats);
+  R.flipped = false; R.hint = false;
+  render();
+}
+function speak() {
+  if (!R || !R.queue.length) return;
+  const c = R.queue[0];
+  try {
+    const synth = window.speechSynthesis; if (!synth) return;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(c.type === "en" ? c.w : c.h);
+    u.lang = c.type === "en" ? "en-US" : "zh-CN"; u.rate = .8;
+    const v = synth.getVoices().find(v => v.lang && v.lang.replace("_", "-").startsWith(u.lang.slice(0, 2)) && (u.lang === "en-US" || /CN|Hans/i.test(v.lang)));
+    if (v) u.voice = v;
+    synth.speak(u);
+  } catch (e) {}
+}
+const setPrefs = p => { Object.assign(S, p); save("fc-prefs", S); startRound(); };
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button") || e.target.closest("#card");
+  if (!t) return;
+  if (t.dataset.s) return setPrefs({subj: t.dataset.s});
+  if (t.dataset.set) return setPrefs(S.subj === "en" ? {enSet: t.dataset.set} : {zhSet: t.dataset.set});
+  if (t.dataset.deck) return setPrefs({deck: t.dataset.deck});
+  if (t.id === "hint") { e.stopPropagation(); R.hint = true; R.flipped = false; return render(); }
+  if (t.id === "card") { R.flipped = !R.flipped; t.classList.toggle("on", R.flipped); return; }
+  if (t.id === "ok") return answer(true);
+  if (t.id === "no") return answer(false);
+  if (t.id === "say") return speak();
+  if (t.id === "again") return startRound();
+  if (t.id === "again-miss") return startRound(R.missed.slice());
+  if (t.id === "drill") {
+    const pre = S.subj === "en" ? "en:" : "zh:";
+    const ids = Object.entries(stats).filter(([k, v]) => k.startsWith(pre) && v.miss > 0).map(([k]) => k.slice(3));
+    const list = S.subj === "en" ? ids.map(w => ({id:w, type:"en", w})) : ids.filter(h => D[h]).map(h => ({id:h, type:S.deck, h, k:"Tricky"}));
+    if (list.length) startRound(list);
+    return;
+  }
+  if (t.id === "reset") { stats = {}; save("fc-stats", stats); return render(); }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "o-shuf") setPrefs({shuffle: e.target.checked});
+  if (e.target.id === "o-py") { S.pyFront = e.target.checked; save("fc-prefs", S); render(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,textarea")) return;
+  if (e.key === " " || e.key === "Enter") { if (e.target.closest("button")) return; e.preventDefault(); const c = $("card"); if (c) c.click(); }
+  else if (e.key === "ArrowRight") answer(true);
+  else if (e.key === "ArrowLeft") answer(false);
+  else if (e.key === "s" || e.key === "S") speak();
+});
+
+startRound();
+}
+</script>
+</body>
+</html>
