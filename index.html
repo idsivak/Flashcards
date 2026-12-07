@@ -14,7 +14,7 @@
    COLOUR sunflower yellow field, deep ink, Chinese red + English blue as subject colours, green/red answer buttons
    TYPE Baloo 2 for headings, Andika (single-storey a, made for early readers) for English, Noto Sans SC for hanzi
    LAYOUT yellow band with title + subject switch, set chips, then the card with answer buttons under it; phone stacks the same */
-:root{color-scheme:light dark;--bg:light-dark(#fff6d6,#1b1a24);--band:light-dark(#ffd23f,#3a3220);--ink:light-dark(#1d1a2f,#f4f1e8);--soft:light-dark(#5d5870,#b9b4c8);--card:light-dark(#ffffff,#2a2836);--line:light-dark(#e8dfc2,#403c50);--rule:light-dark(#f4b6bd,#7a3b45);--zh:light-dark(#d62839,#ff6b78);--en:light-dark(#2b59c3,#7ea2ff);--ok:light-dark(#1f9d55,#3ccf7a);--no:light-dark(#e2563f,#ff7a63)}
+:root{color-scheme:light dark;--bg:light-dark(#fff6d6,#1b1a24);--band:light-dark(#ffd23f,#3a3220);--ink:light-dark(#1d1a2f,#f4f1e8);--soft:light-dark(#5d5870,#b9b4c8);--card:light-dark(#ffffff,#2a2836);--line:light-dark(#e8dfc2,#403c50);--rule:light-dark(#f4b6bd,#7a3b45);--zh:light-dark(#d62839,#ff6b78);--en:light-dark(#2b59c3,#7ea2ff);--ok:light-dark(#1f9d55,#3ccf7a);--num:light-dark(#7b3fc4,#b88cff);--no:light-dark(#e2563f,#ff7a63)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -28,12 +28,14 @@ h1{font:800 clamp(28px,5vw,40px)/1.05 "Baloo 2",sans-serif;margin:0;letter-spaci
 .switch button{border:0;background:none;border-radius:999px;padding:8px 18px;min-height:44px;font:700 17px "Baloo 2",sans-serif}
 .switch button[aria-pressed=true][data-s=en]{background:var(--en);color:#fff}
 .switch button[aria-pressed=true][data-s=zh]{background:var(--zh);color:#fff}
+.switch button[aria-pressed=true][data-s=num]{background:var(--num);color:#fff}
+.switch{flex-wrap:wrap}
 main{max-width:960px;margin:auto;padding:16px max(4vw,16px) 40px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .lab{font-weight:700;color:var(--soft);margin-right:4px;font-size:15px}
 .chip{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 14px;min-height:44px;font-weight:700}
 .chip[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,var(--card))}
-.en .chip[aria-pressed=true]{color:var(--en)}.zh .chip[aria-pressed=true]{color:var(--zh)}
+.en .chip[aria-pressed=true]{color:var(--en)}.zh .chip[aria-pressed=true]{color:var(--zh)}.num .chip[aria-pressed=true]{color:var(--num)}
 .tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-weight:700;cursor:pointer}
 .tog input{width:20px;height:20px;accent-color:var(--zh)}
 .stage{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px;margin-top:6px}
@@ -47,6 +49,7 @@ main{max-width:960px;margin:auto;padding:16px max(4vw,16px) 40px}
 .back{transform:rotateY(180deg)}
 .tag{position:absolute;top:12px;left:16px;font:600 13px "Baloo 2",sans-serif;color:var(--soft)}
 .tap{position:absolute;bottom:10px;font-size:13px;color:var(--soft)}
+.big-num{font:800 clamp(96px,24vw,180px)/1 "Baloo 2",sans-serif;color:var(--num)}
 .big-en{font:700 clamp(56px,14vw,108px)/1 "Andika",sans-serif;color:var(--en)}
 .big-zh{font:500 clamp(64px,17vw,132px)/1.05 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
 .big-zh.long{font-size:clamp(52px,13vw,104px)}
@@ -79,16 +82,35 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
 .tricky b{color:var(--no);font-size:13px;margin-left:4px}
 .small{font-size:14px;color:var(--soft)}
 .linkb{border:0;background:none;color:var(--no);font-weight:700;text-decoration:underline;padding:4px 0}
+.prompt{width:min(100%,560px);background:var(--card);border-radius:18px;box-shadow:0 2px 0 var(--line),0 10px 24px rgba(40,30,0,.12);display:flex;align-items:center;justify-content:center;gap:10px 18px;flex-wrap:wrap;padding:14px 18px;text-align:center}
+.prompt .emo{font-size:clamp(44px,9vw,64px)}
+.prompt .word{font:700 clamp(28px,6vw,40px)/1.15 "Andika",sans-serif}
+.prompt .word.n{color:var(--num);font-family:"Baloo 2",sans-serif;font-weight:800}
+.prompt .word.zhw{font-family:"Noto Sans SC",sans-serif;font-weight:500}
+.prompt .py{font-size:22px;margin:0}
+.pad{position:relative;background:var(--card);border-radius:18px;box-shadow:0 2px 0 var(--line),0 10px 24px rgba(40,30,0,.12);touch-action:none;-webkit-user-select:none;user-select:none;overflow:hidden}
+.pad svg.grid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pad .hw,.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.pad .ans{position:absolute;right:12px;top:8px;font:800 34px "Baloo 2",sans-serif;color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card));border-radius:12px;padding:0 12px}
+.tools{width:min(100%,560px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tool{border:2px solid var(--line);background:var(--card);border-radius:12px;min-height:48px;padding:6px 14px;font-weight:700}
+.verdict{width:min(100%,560px);border-radius:14px;padding:12px 16px;text-align:center;font-size:18px;background:var(--card)}
+.verdict.good{background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.verdict.bad{background:color-mix(in srgb,var(--no) 14%,var(--card))}
+.verdict b{font:800 22px "Baloo 2",sans-serif;display:block}
+.verdict ul{margin:6px 0 0;padding:0;list-style:none;font-size:16px}
+.status{min-height:24px;color:var(--soft);font-weight:700;text-align:center}
 @media(max-width:600px){.card{aspect-ratio:auto;height:min(58svh,340px)}.act{font-size:18px}.keys{display:none}}
 @media(prefers-reduced-motion:reduce){.flip,.bar i{transition:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <h1>Word Flash Cards</h1>
+  <h1>Flash Cards</h1>
   <div class="switch" role="group" aria-label="Subject">
     <button id="s-en" data-s="en" aria-pressed="true">English</button>
     <button id="s-zh" data-s="zh" aria-pressed="false">中文 Mandarin</button>
+    <button id="s-num" data-s="num" aria-pressed="false">123 Numbers</button>
   </div>
 </div></header>
 <main id="app">
@@ -97,6 +119,8 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
   <div class="row" id="opts"></div>
   <div class="stage" id="stage"></div>
 </main>
+<script src="lib/hanzi-writer.min.js"></script>
+<script src="lib/hanzi-data.js"></script>
 <script>
 {
 // ---------- Word lists (from the spreadsheet) ----------
@@ -143,10 +167,17 @@ const ZH = {
   "Unit 4":{w:["星期","早上","风","雪","年","个","两","秋天","春天","冬天","夏天"],c:["月","日","天","不","花","我","雨","手"]},
   "Unit 5":{w:["喜欢","学校","的","老师","校长","她","右","中","左","家","工作","学生","他们"],c:["有","书","是","生","上","女","下","男"]}
 };
-const zhItems = units => {
+const NUM_EN = ["","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
+const ZH_DIG = ["","一","二","三","四","五","六","七","八","九","十"];
+const ZH_PY = ["","yī","èr","sān","sì","wǔ","liù","qī","bā","jiǔ","shí"];
+const numZh = n => n <= 10 ? ZH_DIG[n] : n < 20 ? "十" + ZH_DIG[n - 10] : "二十";
+const numPy = n => n <= 10 ? ZH_PY[n] : n < 20 ? "shí" + ZH_PY[n - 10] : "èrshí";
+const NUM_SETS = {"1–10":[1,10], "11–20":[11,20], "1–20":[1,20]};
+
+const zhItems = (units, charsOnly) => {
   const m = new Map();
   for (const u of units) {
-    for (const h of ZH[u].w) m.set(h, {h, k:"Word"});
+    if (!charsOnly) for (const h of ZH[u].w) m.set(h, {h, k:"Word"});
     for (const h of ZH[u].c) m.set(h, m.has(h) && m.get(h).k !== "Character" ? {h, k:"Word & character"} : {h, k:"Character"});
   }
   return [...m.values()];
@@ -156,48 +187,73 @@ const zhItems = units => {
 const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 const load = (k, d) => { try { const v = store && store.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const save = (k, v) => { try { store && store.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const S = Object.assign({subj:"en", enSet:"Trimester 1", zhSet:"Unit 1", deck:"chars", shuffle:true, pyFront:false}, load("fc-prefs", {}));
+const S = Object.assign({subj:"en", enSet:"Trimester 1", zhSet:"Unit 1", deck:"chars", shuffle:true, pyFront:false,
+  wPy:false, wOutline:false, numSet:"1–20", numDeck:"say", numLang:"en"}, load("fc-prefs", {}));
 let stats = load("fc-stats", {});   // key -> {miss, ok}
 let R = null;                        // current round
+let writer = null, pad = null;       // live writing widgets
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const keyOf = c => (S.subj === "en" ? "en:" : "zh:") + c.id;
+const prefix = () => S.subj === "en" ? "en:" : S.subj === "num" ? (S.numDeck === "draw" ? "nd:" : "num:") : (S.deck === "write" ? "zw:" : "zh:");
+const keyOf = c => prefix() + c.id;
+const labelOf = c => c.type === "en" ? c.w : (c.type === "nsay" || c.type === "ndraw") ? String(c.n) : c.h;
 
+function makeCard(id) {
+  if (S.subj === "en") return {id, type:"en", w:id};
+  if (S.subj === "num") return {id, type: S.numDeck === "draw" ? "ndraw" : "nsay", n:+id};
+  return D[id] ? {id, type:S.deck, h:id, k:"Tricky"} : null;
+}
 function cardsFor() {
   if (S.subj === "en") {
     const list = S.enSet === "All" ? EN["Trimester 3"] : EN[S.enSet];
     return list.map(w => ({id:w, type:"en", w}));
   }
+  if (S.subj === "num") {
+    const [a, b] = NUM_SETS[S.numSet] || [1, 20];
+    const out = []; for (let n = a; n <= b; n++) out.push({id:String(n), type: S.numDeck === "draw" ? "ndraw" : "nsay", n});
+    return out;
+  }
   const units = S.zhSet === "All" ? Object.keys(ZH) : [S.zhSet];
-  return zhItems(units).map(x => ({id:x.h, type:S.deck, h:x.h, k:x.k}));
+  return zhItems(units, S.deck === "write").map(x => ({id:x.h, type:S.deck, h:x.h, k:x.k}));
 }
 function startRound(list) {
   const base = list || cardsFor();
-  R = {queue: S.shuffle ? shuffle(base) : base.slice(), total: base.length, right: 0, missed: [], seen: new Set(), flipped: false, hint: false, all: base};
+  R = {queue: S.shuffle ? shuffle(base) : base.slice(), total: base.length, right: 0, missed: [], seen: new Set(), flipped: false, hint: false, result: null};
   render();
 }
 
 // ---------- Rendering ----------
 function renderControls() {
   document.body.className = S.subj;
-  $("s-en").setAttribute("aria-pressed", S.subj === "en");
-  $("s-zh").setAttribute("aria-pressed", S.subj === "zh");
-  const sets = S.subj === "en" ? [...Object.keys(EN), "All"] : [...Object.keys(ZH), "All"];
-  const cur = S.subj === "en" ? S.enSet : S.zhSet;
-  $("sets").innerHTML = `<span class="lab">${S.subj === "en" ? "Trimester" : "Unit"}</span>` +
-    sets.map(s => `<button class="chip" data-set="${esc(s)}" aria-pressed="${s === cur}">${esc(s === "All" ? (S.subj === "en" ? "All words" : "All units") : s)}</button>`).join("");
-  $("decks").innerHTML = S.subj === "zh" ? `<span class="lab">Deck</span>` +
-    [["chars","字 Characters"],["pics","🖼️ Pictures"]].map(([d, t]) => `<button class="chip" data-deck="${d}" aria-pressed="${S.deck === d}">${t}</button>`).join("") : "";
-  $("opts").innerHTML = `<label class="tog"><input type="checkbox" id="o-shuf" ${S.shuffle ? "checked" : ""}> Shuffle</label>` +
-    (S.subj === "zh" && S.deck === "chars" ? `<label class="tog"><input type="checkbox" id="o-py" ${S.pyFront ? "checked" : ""}> Show pinyin on front</label>` : "");
+  for (const s of ["en", "zh", "num"]) $("s-" + s).setAttribute("aria-pressed", S.subj === s);
+  const chips = (name, attr, items, cur) => `<span class="lab">${name}</span>` +
+    items.map(([v, t]) => `<button class="chip" data-${attr}="${esc(v)}" aria-pressed="${v === cur}">${esc(t)}</button>`).join("");
+  let sets = "", decks = "", opts = `<label class="tog"><input type="checkbox" id="o-shuf" ${S.shuffle ? "checked" : ""}> Shuffle</label>`;
+  if (S.subj === "en") sets = chips("Trimester", "set", [...Object.keys(EN).map(k => [k, k]), ["All", "All words"]], S.enSet);
+  if (S.subj === "zh") {
+    sets = chips("Unit", "set", [...Object.keys(ZH).map(k => [k, k]), ["All", "All units"]], S.zhSet);
+    decks = chips("Deck", "deck", [["chars", "字 Characters"], ["pics", "🖼️ Pictures"], ["write", "✍️ Write it"]], S.deck);
+    if (S.deck === "chars") opts += `<label class="tog"><input type="checkbox" id="o-py" ${S.pyFront ? "checked" : ""}> Show pinyin on front</label>`;
+    if (S.deck === "write") opts += `<label class="tog"><input type="checkbox" id="o-wpy" ${S.wPy ? "checked" : ""}> Show pinyin</label><label class="tog"><input type="checkbox" id="o-wol" ${S.wOutline ? "checked" : ""}> Tracing outline</label>`;
+  }
+  if (S.subj === "num") {
+    sets = chips("Numbers", "set", Object.keys(NUM_SETS).map(k => [k, k]), S.numSet);
+    decks = chips("Deck", "deck", [["say", "🗣️ Say the number"], ["draw", "✏️ Write the number"]], S.numDeck);
+    if (S.numDeck === "draw") opts += `<label class="tog"><input type="checkbox" id="o-nzh" ${S.numLang === "zh" ? "checked" : ""}> Number words in 中文</label>`;
+  }
+  $("sets").innerHTML = sets; $("decks").innerHTML = decks; $("opts").innerHTML = opts;
 }
 
 function faces(c) {
   if (c.type === "en") {
     return [`<span class="tag">Read the word</span><div class="big-en">${esc(c.w)}</div><span class="tap">Tap to flip</span>`,
             `<span class="tag">In a sentence</span><div class="big-en" style="font-size:clamp(44px,10vw,72px)">${esc(c.w)}</div><div class="sent">${esc(SENT[c.w] || "")}</div>`];
+  }
+  if (c.type === "nsay") {
+    return [`<span class="tag">Say the number</span><div class="big-num">${c.n}</div><span class="tap">Tap to flip</span>`,
+            `<span class="tag">Answer</span><div class="big-en" style="color:var(--num)">${esc(NUM_EN[c.n])}</div><div class="big-zh" style="font-size:clamp(40px,9vw,64px);margin-top:10px" lang="zh">${esc(numZh(c.n))}</div><div class="py">${esc(numPy(c.n))}</div>`];
   }
   const [py, mean, emo, clue] = D[c.h];
   const long = c.h.length > 1 ? " long" : "";
@@ -210,65 +266,182 @@ function faces(c) {
   return [`<span class="tag">Say it in Chinese</span><div class="emo">${esc(emo)}</div>${hint}<span class="tap">Tap to flip</span>`, back];
 }
 
+const lang = c => c.type === "en" || c.type === "nsay" || c.type === "ndraw" ? "en" : "zh";
+const meta = () => {
+  const done = R.total - R.queue.filter(x => !R.seen.has(x.id)).length;
+  return `<div class="meta"><span>${Math.min(done + 1, R.total)} of ${R.total}</span><div class="bar"><i style="width:${100 * done / R.total}%"></i></div><span>✓ ${R.right}</span></div>`;
+};
+const padSize = () => Math.max(240, Math.min($("stage").clientWidth, 460, window.innerHeight - 300));
+const gridSVG = `<svg class="grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g stroke="var(--rule)" stroke-width=".5" stroke-dasharray="2 2" fill="none"><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/></g><rect x="1" y="1" width="98" height="98" rx="4" fill="none" stroke="var(--line)" stroke-width="1"/></svg>`;
+
 function render() {
   renderControls();
+  writer = null; pad = null;
   const st = $("stage");
   if (!R) return;
   if (!R.queue.length) {
     const pct = R.total ? Math.round(100 * R.right / R.total) : 0;
-    const label = c => c.type === "en" ? c.w : c.h;
     st.innerHTML = `<div class="done"><h2>${pct === 100 ? "Perfect! 🎉" : pct >= 70 ? "Great job! ⭐" : "Good practice! 💪"}</h2>
       <div class="score">${R.right}/${R.total}</div><p class="small">right on the first try</p>
-      ${R.missed.length ? `<p><b>Keep practicing:</b></p><div class="miss">${R.missed.map(c => `<span lang="${c.type === "en" ? "en" : "zh"}">${esc(label(c))}</span>`).join("")}</div>` : ""}
+      ${R.missed.length ? `<p><b>Keep practicing:</b></p><div class="miss">${R.missed.map(c => `<span lang="${lang(c)}">${esc(labelOf(c))}</span>`).join("")}</div>` : ""}
       <div class="btns">${R.missed.length ? `<button class="pill" id="again-miss">Practice these ${R.missed.length}</button>` : ""}<button class="pill ${R.missed.length ? "alt" : ""}" id="again">Start over</button></div></div>` + trickyHTML();
     return;
   }
   const c = R.queue[0];
+  if (c.type === "write") return renderWrite(c);
+  if (c.type === "ndraw") return renderDraw(c);
   const [f, b] = faces(c);
-  const done = R.total - R.queue.filter(x => !R.seen.has(x.id)).length;
-  st.innerHTML = `<div class="meta"><span>${Math.min(done + 1, R.total)} of ${R.total}</span><div class="bar"><i style="width:${100 * done / R.total}%"></i></div><span>✓ ${R.right}</span></div>
-    <div class="card${R.flipped ? " on" : ""}" id="card" role="button" tabindex="0" aria-label="Flash card, tap to flip"><div class="flip"><div class="face front" lang="${c.type === "en" ? "en" : "zh"}">${f}</div><div class="face back" lang="${c.type === "en" ? "en" : "zh"}">${b}</div></div></div>
+  st.innerHTML = meta() + `
+    <div class="card${R.flipped ? " on" : ""}" id="card" role="button" tabindex="0" aria-label="Flash card, tap to flip"><div class="flip"><div class="face front" lang="${lang(c)}">${f}</div><div class="face back" lang="${lang(c)}">${b}</div></div></div>
     <div class="acts"><button class="act no" id="no">✗ Not yet</button><button class="say" id="say" aria-label="Hear it">🔊</button><button class="act ok" id="ok">✓ Got it</button></div>
     <p class="keys">Keys: space = flip · ← not yet · → got it · S = hear it</p>` + trickyHTML();
 }
 
+// ----- Mandarin: write the character (stroke order checked) -----
+const resample = (pts, n = 16) => {
+  const d = [0]; for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const L = d[d.length - 1] || 1, out = []; let j = 0;
+  for (let k = 0; k < n; k++) { const t = L * k / (n - 1); while (j < d.length - 2 && d[j + 1] < t) j++;
+    const seg = (d[j + 1] - d[j]) || 1, r = Math.min(1, Math.max(0, (t - d[j]) / seg)), a = pts[j], b = pts[j + 1] || a;
+    out.push({x: a.x + (b.x - a.x) * r, y: a.y + (b.y - a.y) * r}); }
+  return out;
+};
+const pathDist = (a, b) => { let f = 0, r = 0; for (let i = 0; i < a.length; i++) { f += Math.hypot(a[i].x - b[i].x, a[i].y - b[i].y); r += Math.hypot(a[i].x - b[b.length - 1 - i].x, a[i].y - b[b.length - 1 - i].y); } return Math.min(f, r) / a.length; };
+function whyMistake(ch, d) {
+  if (d.isBackwards) return "drawn in the wrong direction";
+  const meds = (window.HZ_DATA[ch] || {}).medians || [];
+  const drawn = resample(d.drawnPath.points);
+  const dist = i => pathDist(drawn, resample(meds[i].map(([x, y]) => ({x, y}))));
+  const want = meds[d.strokeNum] ? dist(d.strokeNum) : 1e9;
+  let best = -1, bd = 1e9;
+  for (let i = d.strokeNum + 1; i < meds.length; i++) { const v = dist(i); if (v < bd) { bd = v; best = i; } }
+  return best >= 0 && bd < 110 && bd < want ? `wrong order: that was stroke ${best + 1}` : "shape didn't match";
+}
+function renderWrite(c) {
+  const [py, mean, emo] = D[c.h];
+  const size = padSize();
+  const res = R.result;
+  let verdict = `<div class="status" id="wstat">Write the character, one stroke at a time.</div>`;
+  if (res) {
+    const perfect = res.total === 0;
+    verdict = `<div class="verdict ${perfect ? "good" : "bad"}"><b>${perfect ? "Perfect! Right character, right stroke order ✓" : `Finished with ${res.total} mistake${res.total > 1 ? "s" : ""}`}</b>
+      ${perfect ? "" : `<ul>${res.notes.map(n => `<li>Stroke ${n.s}: ${esc(n.why)}</li>`).join("")}</ul>`}
+      <div class="py" style="margin-top:6px"><span lang="zh">${esc(c.h)}</span> · ${esc(py)}</div></div>`;
+  }
+  $("stage").innerHTML = meta() + `
+    <div class="prompt"><span class="emo">${esc(emo)}</span><div><div class="word">${esc(mean)}</div>${S.wPy || res ? `<div class="py">${esc(py)}</div>` : ""}</div></div>
+    <div class="pad" style="width:${size}px;height:${size}px">${gridSVG}<div class="hw" id="hw"></div></div>
+    ${verdict}
+    <div class="tools">${res ? `<button class="act ok" id="next" style="padding:0 26px">Next →</button><button class="tool" id="wretry">↺ Practice again</button>` :
+      `<button class="tool" id="wshow">👀 Show me</button><button class="tool" id="wretry">↺ Start over</button><button class="tool" id="wskip">Skip</button>`}<button class="tool" id="say" aria-label="Hear it">🔊</button></div>` + trickyHTML();
+  if (!window.HanziWriter || !window.HZ_DATA || !window.HZ_DATA[c.h]) { $("wstat").textContent = "Writing practice couldn't load on this device."; return; }
+  writer = HanziWriter.create("hw", c.h, {
+    width: size, height: size, padding: Math.round(size * .08), showCharacter: !!res, showOutline: S.wOutline,
+    strokeColor: getComputedStyle(document.body).color, outlineColor: "rgba(150,150,170,.28)",
+    drawingColor: "#2b59c3", drawingWidth: Math.max(14, size / 22), highlightColor: "#1f9d55",
+    strokeAnimationSpeed: 1, delayBetweenStrokes: 250, charDataLoader: (ch, ok) => ok(window.HZ_DATA[ch])
+  });
+  if (!res) startQuiz(c);
+}
+function startQuiz(c) {
+  const notes = [];
+  writer.quiz({
+    leniency: 1.1, showHintAfterMisses: 2, markStrokeCorrectAfterMisses: 3,
+    onMistake: d => { const why = whyMistake(c.h, d); notes.push({s: d.strokeNum + 1, why}); const el = $("wstat"); if (el) el.textContent = `Stroke ${d.strokeNum + 1}: ${why}. Try again!`; },
+    onCorrectStroke: d => { const el = $("wstat"); if (el) el.textContent = d.strokesRemaining ? `Good! ${d.strokesRemaining} more stroke${d.strokesRemaining > 1 ? "s" : ""}.` : "Done!"; },
+    onComplete: d => {
+      if (!R.scored) { R.scored = true; R.firstOk = d.totalMistakes === 0; record(c, R.firstOk); }
+      R.result = {total: d.totalMistakes, notes};
+      setTimeout(render, 700);
+    }
+  });
+}
+
+// ----- Numbers: write the number with a stylus -----
+function renderDraw(c) {
+  const size = padSize();
+  const word = S.numLang === "zh" ? `<div class="word zhw" lang="zh">${esc(numZh(c.n))}</div><div class="py">${esc(numPy(c.n))}</div>` : `<div class="word n">${esc(NUM_EN[c.n])}</div>`;
+  const shown = R.flipped;
+  $("stage").innerHTML = meta() + `
+    <div class="prompt"><div><div class="small">Write this number</div>${word}</div></div>
+    <div class="pad" id="npad" style="width:${Math.min($("stage").clientWidth, 560)}px;height:${Math.round(size * .78)}px"><canvas id="ncan"></canvas>${shown ? `<div class="ans">${c.n}</div>` : ""}</div>
+    <div class="tools"><button class="tool" id="nundo">↶ Undo</button><button class="tool" id="nclear">✕ Clear</button><button class="tool" id="say" aria-label="Hear it">🔊</button></div>
+    ${shown ? `<div class="acts" style="grid-template-columns:1fr 1fr"><button class="act no" id="no">✗ Not yet</button><button class="act ok" id="ok">✓ Got it</button></div>`
+      : `<div class="acts" style="grid-template-columns:1fr"><button class="act ok" id="ncheck" style="background:var(--num)">Check my answer</button></div>`}` + trickyHTML();
+  pad = makePad($("ncan"), R.strokes || (R.strokes = []));
+}
+function makePad(cv, strokes) {
+  const box = cv.parentElement, dpr = window.devicePixelRatio || 1;
+  const W = box.clientWidth, H = box.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.lineCap = g.lineJoin = "round";
+  const ink = getComputedStyle(document.body).color;
+  let cur = null, penSeen = false;
+  const draw = () => {
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--line"); g.lineWidth = 2; g.setLineDash([6, 6]);
+    g.beginPath(); g.moveTo(16, H * .72); g.lineTo(W - 16, H * .72); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = ink;
+    for (const s of strokes) { g.lineWidth = s.w; g.beginPath(); s.p.forEach(([x, y], i) => i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H)); if (s.p.length === 1) g.lineTo(s.p[0][0] * W + .1, s.p[0][1] * H); g.stroke(); }
+  };
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  cv.addEventListener("pointerdown", e => {
+    if (e.pointerType === "pen") penSeen = true;
+    if (penSeen && e.pointerType === "touch") return;          // palm rejection once a stylus is used
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    cur = {id: e.pointerId, w: Math.max(6, Math.min(W, H) / 40), p: [pos(e)]}; strokes.push(cur); draw();
+  });
+  cv.addEventListener("pointermove", e => { if (!cur || e.pointerId !== cur.id) return; e.preventDefault();
+    for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) cur.p.push(pos(ev)); draw(); });
+  const end = e => { if (cur && e.pointerId === cur.id) cur = null; };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  draw();
+  return {undo() { strokes.pop(); draw(); }, clear() { strokes.length = 0; draw(); }};
+}
+
 function trickyHTML() {
-  const pre = S.subj === "en" ? "en:" : "zh:";
+  const pre = prefix();
   const list = Object.entries(stats).filter(([k, v]) => k.startsWith(pre) && v.miss > 0).sort((a, b) => b[1].miss - a[1].miss).slice(0, 30);
-  return `<details><summary>Tricky words (${list.length})</summary>
-    ${list.length ? `<div class="tricky">${list.map(([k, v]) => `<span>${esc(k.slice(3))}<b>✗${v.miss}</b></span>`).join("")}</div>
-    <button class="pill alt" id="drill">Practice tricky words</button> <button class="linkb" id="reset">Clear history</button>`
-      : `<p class="small">Words she misses will collect here so you can drill them later.</p>`}
+  return `<details><summary>Tricky ones (${list.length})</summary>
+    ${list.length ? `<div class="tricky">${list.map(([k, v]) => `<span>${esc(k.slice(pre.length))}<b>✗${v.miss}</b></span>`).join("")}</div>
+    <button class="pill alt" id="drill">Practice tricky ones</button> <button class="linkb" id="reset">Clear history</button>`
+      : `<p class="small">Anything she misses in this deck collects here so you can drill it later.</p>`}
     <p class="small">Saved on this device only.</p></details>`;
 }
 
 // ---------- Actions ----------
+function record(c, ok) {
+  const k = keyOf(c), s = stats[k] || {miss:0, ok:0};
+  if (ok) { s.ok++; if (!R.seen.has(c.id) && !R.missed.some(m => m.id === c.id)) R.right++; }
+  else { s.miss++; if (!R.missed.some(m => m.id === c.id)) R.missed.push(c); }
+  R.seen.add(c.id);
+  stats[k] = s; save("fc-stats", stats);
+}
+function advance(ok) {
+  const c = R.queue.shift();
+  if (!ok) R.queue.splice(Math.min(R.queue.length, 3), 0, c);   // comes back a few cards later
+  R.flipped = false; R.hint = false; R.result = null; R.scored = false; R.firstOk = false; R.strokes = null;
+  render();
+}
 function answer(ok) {
   if (!R || !R.queue.length) return;
-  const c = R.queue.shift();
-  const k = keyOf(c);
-  const s = stats[k] || {miss:0, ok:0};
-  const first = !R.seen.has(c.id);
-  R.seen.add(c.id);
-  if (ok) { s.ok++; if (first && !R.missed.some(m => m.id === c.id)) R.right++; }
-  else {
-    s.miss++;
-    if (!R.missed.some(m => m.id === c.id)) R.missed.push(c);
-    R.queue.splice(Math.min(R.queue.length, 3), 0, c);   // comes back a few cards later
-  }
-  stats[k] = s; save("fc-stats", stats);
-  R.flipped = false; R.hint = false;
-  render();
+  const c = R.queue[0];
+  if (c.type === "write") return;
+  if (c.type === "ndraw" && !R.flipped) return;
+  record(c, ok); advance(ok);
 }
 function speak() {
   if (!R || !R.queue.length) return;
   const c = R.queue[0];
+  const zhNum = c.type === "ndraw" && S.numLang === "zh";
+  const text = c.type === "en" ? c.w : c.type === "nsay" ? String(c.n) : c.type === "ndraw" ? (zhNum ? numZh(c.n) : NUM_EN[c.n]) : c.h;
+  const lg = c.type === "en" || c.type === "nsay" || (c.type === "ndraw" && !zhNum) ? "en-US" : "zh-CN";
   try {
     const synth = window.speechSynthesis; if (!synth) return;
     synth.cancel();
-    const u = new SpeechSynthesisUtterance(c.type === "en" ? c.w : c.h);
-    u.lang = c.type === "en" ? "en-US" : "zh-CN"; u.rate = .8;
-    const v = synth.getVoices().find(v => v.lang && v.lang.replace("_", "-").startsWith(u.lang.slice(0, 2)) && (u.lang === "en-US" || /CN|Hans/i.test(v.lang)));
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lg; u.rate = .8;
+    const v = synth.getVoices().find(v => v.lang && v.lang.replace("_", "-").startsWith(lg.slice(0, 2)) && (lg === "en-US" || /CN|Hans/i.test(v.lang)));
     if (v) u.voice = v;
     synth.speak(u);
   } catch (e) {}
@@ -279,8 +452,8 @@ document.addEventListener("click", e => {
   const t = e.target.closest("button") || e.target.closest("#card");
   if (!t) return;
   if (t.dataset.s) return setPrefs({subj: t.dataset.s});
-  if (t.dataset.set) return setPrefs(S.subj === "en" ? {enSet: t.dataset.set} : {zhSet: t.dataset.set});
-  if (t.dataset.deck) return setPrefs({deck: t.dataset.deck});
+  if (t.dataset.set) return setPrefs(S.subj === "en" ? {enSet: t.dataset.set} : S.subj === "num" ? {numSet: t.dataset.set} : {zhSet: t.dataset.set});
+  if (t.dataset.deck) return setPrefs(S.subj === "num" ? {numDeck: t.dataset.deck} : {deck: t.dataset.deck});
   if (t.id === "hint") { e.stopPropagation(); R.hint = true; R.flipped = false; return render(); }
   if (t.id === "card") { R.flipped = !R.flipped; t.classList.toggle("on", R.flipped); return; }
   if (t.id === "ok") return answer(true);
@@ -288,26 +461,49 @@ document.addEventListener("click", e => {
   if (t.id === "say") return speak();
   if (t.id === "again") return startRound();
   if (t.id === "again-miss") return startRound(R.missed.slice());
+  // writing a character
+  if (t.id === "next") return advance(!!R.firstOk);
+  if (t.id === "wretry") { R.result = null; return render(); }
+  if (t.id === "wskip") { if (!R.scored) record(R.queue[0], false); return advance(false); }
+  if (t.id === "wshow" && writer) {
+    const c = R.queue[0];
+    if (!R.scored) { R.scored = true; R.firstOk = false; record(c, false); }
+    writer.cancelQuiz(); writer.showCharacter();
+    const el = $("wstat"); if (el) el.textContent = "Watch the stroke order… (this one won't count as first try)";
+    writer.animateCharacter({onComplete: () => setTimeout(() => { if (!writer) return; writer.hideCharacter(); if (el) el.textContent = "Your turn!"; startQuiz(c); }, 600)});
+    return;
+  }
+  // writing a number
+  if (t.id === "nundo" && pad) return pad.undo();
+  if (t.id === "nclear" && pad) return pad.clear();
+  if (t.id === "ncheck") { R.flipped = true; return render(); }
   if (t.id === "drill") {
-    const pre = S.subj === "en" ? "en:" : "zh:";
-    const ids = Object.entries(stats).filter(([k, v]) => k.startsWith(pre) && v.miss > 0).map(([k]) => k.slice(3));
-    const list = S.subj === "en" ? ids.map(w => ({id:w, type:"en", w})) : ids.filter(h => D[h]).map(h => ({id:h, type:S.deck, h, k:"Tricky"}));
+    const pre = prefix();
+    const list = Object.entries(stats).filter(([k, v]) => k.startsWith(pre) && v.miss > 0).map(([k]) => makeCard(k.slice(pre.length))).filter(Boolean);
     if (list.length) startRound(list);
     return;
   }
-  if (t.id === "reset") { stats = {}; save("fc-stats", stats); return render(); }
+  if (t.id === "reset") { const pre = prefix(); for (const k of Object.keys(stats)) if (k.startsWith(pre)) delete stats[k]; save("fc-stats", stats); return render(); }
 });
 document.addEventListener("change", e => {
-  if (e.target.id === "o-shuf") setPrefs({shuffle: e.target.checked});
-  if (e.target.id === "o-py") { S.pyFront = e.target.checked; save("fc-prefs", S); render(); }
+  const id = e.target.id, v = e.target.checked;
+  if (id === "o-shuf") setPrefs({shuffle: v});
+  if (id === "o-py") { S.pyFront = v; save("fc-prefs", S); render(); }
+  if (id === "o-wpy") { S.wPy = v; save("fc-prefs", S); render(); }
+  if (id === "o-wol") { S.wOutline = v; save("fc-prefs", S); R.result = null; render(); }
+  if (id === "o-nzh") { S.numLang = v ? "zh" : "en"; save("fc-prefs", S); render(); }
 });
 document.addEventListener("keydown", e => {
   if (e.target.matches("input,textarea")) return;
-  if (e.key === " " || e.key === "Enter") { if (e.target.closest("button")) return; e.preventDefault(); const c = $("card"); if (c) c.click(); }
+  const c = R && R.queue[0];
+  if (c && (c.type === "write" || c.type === "ndraw")) return;
+  if (e.key === " " || e.key === "Enter") { if (e.target.closest("button")) return; e.preventDefault(); const el = $("card"); if (el) el.click(); }
   else if (e.key === "ArrowRight") answer(true);
   else if (e.key === "ArrowLeft") answer(false);
   else if (e.key === "s" || e.key === "S") speak();
 });
+let lastW = window.innerWidth;
+window.addEventListener("resize", () => { if (Math.abs(window.innerWidth - lastW) > 40 && R && R.queue[0] && /write|ndraw/.test(R.queue[0].type)) { lastW = window.innerWidth; render(); } });
 
 startRound();
 }
