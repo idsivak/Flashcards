@@ -671,7 +671,11 @@ document.addEventListener("click", e => {
   }
   if (t.dataset.s) return setPrefs({subj: t.dataset.s});
   if (t.dataset.set) return setPrefs(S.subj === "en" ? {enSet: t.dataset.set} : S.subj === "num" ? {numSet: t.dataset.set} : {zhSet: t.dataset.set});
-  if (t.dataset.mode) return setPrefs({wOutline: t.dataset.mode === "easy"});
+  if (t.dataset.mode) {               // switch Easy/Hard on the same card: keep the deck and position, fresh attempt
+    S.wOutline = t.dataset.mode === "easy"; save("fc-prefs", S);
+    if (R) { R.result = null; R.scored = false; R.firstOk = false; }
+    return render();
+  }
   if (t.dataset.deck) return setPrefs(S.subj === "num" ? {numDeck: t.dataset.deck} : {deck: t.dataset.deck});
   if (t.id === "hint") { e.stopPropagation(); R.hint = true; R.flipped = false; return render(); }
   if (t.id === "card") { R.flipped = !R.flipped; t.classList.toggle("on", R.flipped); return; }
