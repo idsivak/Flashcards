@@ -119,7 +119,8 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 #rb{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:52;transition:opacity .9s}
 #uni{position:fixed;left:0;top:0;width:clamp(150px,22vw,230px);pointer-events:none;z-index:53;display:none;will-change:transform}
-#uni svg,#goal svg{display:block;width:100%;height:auto}
+.runner{position:fixed;left:0;top:0;pointer-events:none;z-index:53;will-change:transform}
+.runner svg,#uni svg,#goal svg{display:block;width:100%;height:auto}
 body[data-fx=soccer] #uni{width:clamp(70px,10vw,110px)}
 #goal{position:fixed;right:max(2vw,8px);width:clamp(130px,20vw,210px);pointer-events:none;z-index:52;display:none;transform-origin:50% 100%}
 #goal.shake{animation:net .5s ease-in-out 2}
@@ -357,43 +358,60 @@ function drawTrail(g, trail, kind, bw) {
   }
   g.globalAlpha = 1;
 }
-function leap() {
-  const el = $("uni"), cv = $("rb"), gl = $("goal"); if (!el || !cv || leap.on) return;
+// count = how many mascots: 1 at 5 in a row, 3 at 10, 10 at 15 and beyond.
+function leap(count = 1) {
+  const proto = $("uni"), cv = $("rb"), gl = $("goal"); if (!proto || !cv) return;
+  if (leap.on) { leap.next = Math.max(leap.next || 0, count); return; }   // one is still flying: play this right after
   leap.on = true;
   const th = theme();
   const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = W * dpr; cv.height = H * dpr; cv.style.opacity = 1;
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = "round"; g.lineJoin = "round";
-  el.style.display = "block";
-  const uw = el.getBoundingClientRect().width, uh = uw * th.ratio, base = H * .78;
-  let x1 = W + uw * .2;
+  proto.style.display = "block"; const uw0 = proto.getBoundingClientRect().width; proto.style.display = "none";
+  let goalX = null, goalBase = H * .78;
   if (th.goal) {
     gl.style.display = "block"; gl.classList.remove("shake");
-    const gr = gl.getBoundingClientRect(); gl.style.top = (base + uh * .5 - gr.height) + "px";
-    x1 = W - gr.width * .55 - Math.max(W * .02, 8);
+    const gr = gl.getBoundingClientRect(); gl.style.top = (goalBase + uw0 * .5 - gr.height) + "px";
+    goalX = W - gr.width * .55 - Math.max(W * .02, 8);
   }
-  const x0 = -uw, arc = Math.min(H * .55, base - uh * .2), bw = Math.max(6, (th.goal ? uw * 2 : uw) / 22);
-  const trail = [], T = 2300, t0 = performance.now();
-  const at = t => ({x: x0 + (x1 - x0) * t, y: base - Math.sin(Math.PI * t) * arc});
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const T = 2300, gap = count > 3 ? 170 : 380, t00 = performance.now();
+  const runners = [...Array(count)].map((_, k) => {
+    const sc = count === 1 ? 1 : .6 + rnd() * .45, uw = uw0 * sc, uh = uw * th.ratio;
+    const el = document.createElement("div"); el.className = "runner"; el.style.width = uw + "px"; el.innerHTML = th.svg;
+    document.body.appendChild(el);
+    const base = th.goal ? goalBase + (rnd() - .5) * uw0 * .3 : count === 1 ? H * .78 : H * (.62 + rnd() * .3);
+    const arc = Math.min(H * (count === 1 ? .55 : .3 + rnd() * .35), base - uh * .2);
+    const x0 = -uw, x1 = th.goal ? goalX + (rnd() - .5) * uw0 * .4 : W + uw * .2;
+    return {el, uw, uh, base, arc, x0, x1, t0: t00 + k * gap, trail: [], bw: Math.max(4, (th.goal ? uw * 2 : uw) / 22), done: false};
+  });
+  const spark = .7 / Math.sqrt(count);
   const step = now => {
-    const t = Math.min(1, (now - t0) / T), p = at(t), q = at(Math.min(1, t + .01));
-    const ang = Math.atan2(q.y - p.y, q.x - p.x);
-    const rot = th.rot === "spin" ? t * 4 * Math.PI : th.rot === "full" ? ang : ang * .6;
-    el.style.transform = `translate(${p.x - uw * .5}px,${p.y - uh * .5}px) rotate(${rot}rad)`;
-    const a = th.rot === "spin" ? ang : rot, [tx, ty] = th.tail;     // trail starts at the back of the mascot
-    trail.push({x: p.x + Math.cos(a) * tx * uw - Math.sin(a) * ty * uw, y: p.y + Math.sin(a) * tx * uw + Math.cos(a) * ty * uw});
     g.clearRect(0, 0, W, H);
-    drawTrail(g, trail, th.trail, bw);
-    if (FX.cv && Math.random() < .7) { burst(trail[trail.length - 1].x, trail[trail.length - 1].y, 3, 3, 3, 0, true); if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); } }
-    if (t < 1) return requestAnimationFrame(step);
+    let live = 0;
+    for (const r of runners) {
+      if (now < r.t0) { live++; continue; }
+      const t = Math.min(1, (now - r.t0) / T), at = u => ({x: r.x0 + (r.x1 - r.x0) * u, y: r.base - Math.sin(Math.PI * u) * r.arc});
+      const p = at(t), q = at(Math.min(1, t + .01)), ang = Math.atan2(q.y - p.y, q.x - p.x);
+      const rot = th.rot === "spin" ? t * 4 * Math.PI : th.rot === "full" ? ang : ang * .6;
+      if (!r.done) {
+        r.el.style.transform = `translate(${p.x - r.uw * .5}px,${p.y - r.uh * .5}px) rotate(${rot}rad)`;
+        const a = th.rot === "spin" ? ang : rot, [tx, ty] = th.tail;      // trail starts at the back of the mascot
+        r.trail.push({x: p.x + Math.cos(a) * tx * r.uw - Math.sin(a) * ty * r.uw, y: p.y + Math.sin(a) * tx * r.uw + Math.cos(a) * ty * r.uw});
+        if (FX.cv && Math.random() < spark) { const e = r.trail[r.trail.length - 1]; burst(e.x, e.y, 3, 3, 3, 0, true); if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); } }
+      }
+      drawTrail(g, r.trail, th.trail, r.bw);
+      if (t < 1) live++;
+      else if (!r.done) { r.done = true; if (!th.goal) r.el.remove(); else if (FX.cv) { burst(p.x, p.y, Math.round(70 / Math.sqrt(count)), 13, 1.6, 0, true); if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); } } }
+    }
+    if (live) return requestAnimationFrame(step);
     if (th.goal) {
       gl.classList.add("shake");
-      const s = $("streak"); if (s) { s.textContent = "⚽ GOAL!"; s.classList.add("on"); clearTimeout(showStreak.t); showStreak.t = setTimeout(() => s.classList.remove("on"), 1400); }
-      if (FX.cv) { burst(p.x, p.y, 70, 13, 1.6, 0, true); if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); } }
-      setTimeout(() => { el.style.display = "none"; gl.style.display = "none"; }, 1100);
-    } else el.style.display = "none";
+      const s = $("streak"); if (s) { s.textContent = count > 1 ? `⚽ ${count} GOALS!` : "⚽ GOAL!"; s.classList.add("on"); clearTimeout(showStreak.t); showStreak.t = setTimeout(() => s.classList.remove("on"), 1400); }
+      setTimeout(() => { runners.forEach(r => r.el.remove()); gl.style.display = "none"; }, 1100);
+    }
     cv.style.opacity = 0;
-    setTimeout(() => { g.clearRect(0, 0, W, H); leap.on = false; }, th.goal ? 1200 : 950);
+    setTimeout(() => { g.clearRect(0, 0, W, H); leap.on = false; const nx = leap.next; leap.next = 0; if (nx) leap(nx); }, th.goal ? 1200 : 950);
   };
   requestAnimationFrame(step);
 }
@@ -414,7 +432,7 @@ function celebrate(n) {
       r: 0, vr: (Math.random() - .5) * .2, w: 2 + Math.random() * 3, h: 0, gl: true, shape: Math.random() < .6 ? "star" : "dot", c: GLITTER[i % GLITTER.length], t: 0, life: 200, ph: Math.random() * 6.3}); }, 250);
   }
   if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); }
-  if (n >= 5 && n % 5 === 0) setTimeout(leap, 350);
+  if (n >= 5 && n % 5 === 0) setTimeout(() => leap(n === 5 ? 1 : n === 10 ? 3 : 10), 350);
 }
 
 const $ = id => document.getElementById(id);
