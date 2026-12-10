@@ -117,6 +117,10 @@ summary{font:700 17px "Baloo 2",sans-serif;cursor:pointer;min-height:32px}
 .verdict ul{margin:6px 0 0;padding:0;list-style:none;font-size:16px}
 .status{min-height:24px;color:var(--soft);font-weight:700;text-align:center}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+#finale{position:fixed;inset:0;z-index:49;display:flex;align-items:center;justify-content:center;cursor:pointer;animation:fin .5s ease-out;transition:opacity .5s}
+#finale.out{opacity:0}
+#finale svg{width:100%;height:100%;display:block}
+@keyframes fin{from{opacity:0}}
 #rb{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:52;transition:opacity .9s}
 #uni{position:fixed;left:0;top:0;width:clamp(150px,22vw,230px);pointer-events:none;z-index:53;display:none;will-change:transform}
 .runner{position:fixed;left:0;top:0;pointer-events:none;z-index:53;will-change:transform}
@@ -411,7 +415,133 @@ function leap(count = 1) {
       setTimeout(() => { runners.forEach(r => r.el.remove()); gl.style.display = "none"; }, 1100);
     }
     cv.style.opacity = 0;
-    setTimeout(() => { g.clearRect(0, 0, W, H); leap.on = false; const nx = leap.next; leap.next = 0; if (nx) leap(nx); }, th.goal ? 1200 : 950);
+    setTimeout(() => { g.clearRect(0, 0, W, H); leap.on = false; const nx = leap.next; leap.next = 0; if (nx === "F") finale(); else if (nx) leap(nx); }, th.goal ? 1200 : 950);
+  };
+  requestAnimationFrame(step);
+}
+// ---------- Streak of 20 (and 40, 60…): a short finale scene for the chosen theme. Tap to skip. ----------
+function finale() {
+  if (leap.on) { leap.next = "F"; return; }
+  if (finale.on) return;
+  finale.on = true;
+  const th = document.body.dataset.fx || "unicorn";
+  const BG = {unicorn: "linear-gradient(#2a1b5e,#7b3fc4 55%,#ff9ec7)", trucks: "linear-gradient(#1b2a4a,#c0507a 55%,#ff9a42)",
+              soccer: "linear-gradient(#0b2a17,#13502b 40%,#1f9d55)", space: "radial-gradient(circle at 50% 60%,#1a1450,#05061a 70%)"}[th];
+  const ov = document.createElement("div"); ov.id = "finale"; ov.style.background = BG;
+  ov.setAttribute("role", "img"); ov.setAttribute("aria-label", "Celebration for 20 in a row. Tap to continue.");
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const nest = (svg, w, ratio) => svg.replace(/^<svg /, `<svg width="${w}" height="${w * ratio}" overflow="visible" `);
+  const stars = n => [...Array(n)].map((_, i) => `<circle class="st" cx="${(rnd() * 1000).toFixed(0)}" cy="${(rnd() * 330).toFixed(0)}" r="${(1 + rnd() * 2.2).toFixed(1)}" fill="#fff"/>`).join("");
+  const big = (txt, col) => `<text id="fbig" x="500" y="560" text-anchor="middle" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="92" fill="${col}" stroke="#1d1a2f" stroke-width="6" paint-order="stroke" opacity="0">${txt}</text>`;
+  let scene = "";
+  if (th === "unicorn") {
+    const tower = x => `<g><rect x="${x - 45}" y="300" width="90" height="190" fill="#fff4fb" stroke="#c9a6e8" stroke-width="3"/>
+      <path d="M${x - 58} 302L${x} 205L${x + 58} 302Z" fill="#a05cff" stroke="#7b3fc4" stroke-width="3"/><path d="M${x} 205V170" stroke="#7b3fc4" stroke-width="4"/><path d="M${x} 170L${x + 34} 180L${x} 190Z" fill="#ff7eb6"/>
+      <rect x="${x - 16}" y="350" width="32" height="44" rx="16" fill="#ffd54a" stroke="#c9a6e8" stroke-width="3"/><rect x="${x - 22}" y="430" width="44" height="60" rx="22" fill="#c9a6e8"/></g>`;
+    const arcs = ["#ff4d4d", "#ff9f1a", "#ffe14d", "#3ccf7a", "#3d8bff", "#a05cff"].map((c, i) =>
+      `<path class="rbw" d="M200 ${300 + i * 10 - 25}Q500 ${-120 + i * 10} 800 ${300 + i * 10 - 25}" fill="none" stroke="${c}" stroke-width="11" stroke-linecap="round"/>`).join("");
+    scene = stars(50) + `<ellipse cx="500" cy="560" rx="700" ry="120" fill="#b98ae8"/><ellipse cx="200" cy="560" rx="380" ry="110" fill="#9f74d6"/>
+      <g id="rbws">${arcs}</g><g id="castle">${tower(200)}${tower(800)}</g>` +
+      [...Array(6)].map((_, k) => `<g class="fm" id="fm${k}" opacity="0">${nest(SVG_UNI, 110, .8)}</g>`).join("") + big("20 in a row!", "#ffe14d");
+  } else if (th === "trucks") {
+    const cars = ["#3d8bff", "#3ccf7a", "#ffd23f", "#a05cff", "#00b8d9"].map((c, i) => { const x = 418 + i * 34;
+      return `<g><rect x="${x}" y="432" width="30" height="22" rx="6" fill="${c}" stroke="#1d1a2f" stroke-width="2"/><rect x="${x + 6}" y="425" width="18" height="12" rx="4" fill="#9fd8ff" stroke="#1d1a2f" stroke-width="2"/><circle cx="${x + 7}" cy="456" r="5" fill="#1d1a2f"/><circle cx="${x + 23}" cy="456" r="5" fill="#1d1a2f"/></g>`; }).join("");
+    scene = stars(25) + `<circle cx="820" cy="330" r="70" fill="#ffd27a" opacity=".85"/>
+      <rect x="0" y="460" width="1000" height="140" fill="#4a3b36"/><rect x="0" y="456" width="1000" height="8" fill="#2c2420"/>
+      ${[...Array(12)].map((_, i) => `<rect x="${i * 90}" y="520" width="50" height="8" fill="#ffd23f"/>`).join("")}
+      <path d="M240 460L400 460L400 380Z" fill="#8d6e63" stroke="#2c2420" stroke-width="4"/><path d="M600 380L600 460L760 460Z" fill="#8d6e63" stroke="#2c2420" stroke-width="4"/>
+      ${cars}<g id="ftruck">${nest(SVG_TRUCK, 170, .7)}</g>` + big("20 in a row!", "#ffd23f");
+  } else if (th === "soccer") {
+    const crowd = [...Array(3)].map((_, r) => [...Array(26)].map((_, i) =>
+      `<circle class="fan" data-x="${i}" cx="${20 + i * 37 + (r % 2) * 18}" cy="${70 + r * 34}" r="13" fill="${["#ff4f8b", "#ffd23f", "#3d8bff", "#ffffff", "#ff9f1a", "#a05cff"][(i * 7 + r * 3) % 6]}"/>`).join("")).join("");
+    scene = `<rect x="0" y="0" width="1000" height="190" fill="#1d1a2f"/>${crowd}<rect x="0" y="186" width="1000" height="10" fill="#5c6780"/>
+      ${[...Array(8)].map((_, i) => `<rect x="${i * 125}" y="196" width="125" height="404" fill="${i % 2 ? "#23a85b" : "#1f9d55"}"/>`).join("")}
+      <g fill="none" stroke="#fff" stroke-width="4" opacity=".8"><line x1="500" y1="196" x2="500" y2="600"/><circle cx="500" cy="420" r="80"/></g>
+      <g id="trophy"><circle id="glow" cx="500" cy="330" r="120" fill="#fff6b0" opacity=".25"/>
+        <path d="M430 250H570V275C570 335 535 365 500 365C465 365 430 335 430 275Z" fill="#ffc400" stroke="#b07d00" stroke-width="4"/>
+        <path d="M430 262C395 262 392 312 440 322M570 262C605 262 608 312 560 322" fill="none" stroke="#ffc400" stroke-width="11" stroke-linecap="round"/>
+        <rect x="490" y="363" width="20" height="38" fill="#ffc400" stroke="#b07d00" stroke-width="3"/><rect x="458" y="398" width="84" height="22" rx="4" fill="#f5a300" stroke="#b07d00" stroke-width="3"/>
+        <rect x="445" y="418" width="110" height="30" rx="5" fill="#5c6780"/><text x="500" y="440" text-anchor="middle" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="22" fill="#ffd54a">20</text>
+        <ellipse cx="470" cy="285" rx="9" ry="22" fill="#fff6b0" opacity=".7"/></g>` + big("CHAMPION!", "#ffd23f");
+  } else {
+    scene = `<g id="fstars">${[...Array(140)].map(() => `<circle class="zs" data-x="${(rnd() * 1000).toFixed(0)}" data-y="${(rnd() * 600).toFixed(0)}" r="${(.8 + rnd() * 1.8).toFixed(1)}" fill="#fff"/>`).join("")}</g>
+      <g id="planets" opacity="0"><g id="saturn"><circle r="62" fill="#ffcf7a"/><ellipse rx="110" ry="22" fill="none" stroke="#e8a85a" stroke-width="10" transform="rotate(-18)"/></g>
+        <g id="mars"><circle r="30" fill="#e2563f"/><circle cx="-8" cy="-6" r="7" fill="#b8402c"/></g><g id="earth"><circle r="80" fill="#3d8bff"/><path d="M-40-30C-10-50 20-20 10 0C0 25-30 20-45 5Z" fill="#3ccf7a"/></g></g>
+      <rect id="pad" x="440" y="520" width="120" height="16" rx="4" fill="#5c6780"/>
+      <g id="frocket"><g id="flame"><ellipse cx="0" cy="0" rx="22" ry="48" fill="#ff5a1f"/><ellipse cx="0" cy="-6" rx="13" ry="30" fill="#ffd23f"/><ellipse cx="0" cy="-10" rx="6" ry="14" fill="#fff3a0"/></g>
+        <g transform="translate(-47 0) rotate(-90)">${nest(SVG_ROCKET, 190, .5)}</g></g>
+      <text id="fcount" x="500" y="330" text-anchor="middle" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="190" fill="#fff" opacity="0"></text>` + big("20 in a row!", "#9fd8ff");
+  }
+  ov.innerHTML = `<svg viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">${scene}</svg>`;
+  document.body.appendChild(ov);
+  const svg = ov.firstChild, $f = id => svg.querySelector("#" + id);
+  const toScreen = (x, y) => { const m = svg.getScreenCTM(); return m ? {x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f} : {x: 0, y: 0}; };
+  const pop = (x, y, n = 60) => { if (!FX.cv) return; const p = toScreen(x, y); burst(p.x, p.y, n, 13, 6.3, 0, true); if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); } };
+  const seg = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+  const ease = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+  const fired = new Set(), once = (k, t, at, fn) => { if (t >= at && !fired.has(k)) { fired.add(k); fn(); } };
+  const T = th === "space" ? 7600 : 7000, t0 = performance.now();
+  const bigText = t => { const b = $f("fbig"), u = seg(t, T - 2900, T - 2500); b.setAttribute("opacity", u); b.setAttribute("transform", `translate(500 545) scale(${.4 + .6 * ease(u) + .04 * Math.sin(t / 120) * u}) translate(-500 -545)`); };
+  const fireworks = t => { once("f1", t, T - 2700, () => pop(250, 140, 80)); once("f2", t, T - 2200, () => pop(750, 120, 80)); once("f3", t, T - 1700, () => pop(500, 90, 100)); };
+  let stop = false;
+  const end = () => { if (stop) return; stop = true; ov.classList.add("out"); setTimeout(() => { ov.remove(); finale.on = false; const nx = leap.next; leap.next = 0; if (nx && nx !== "F") leap(nx); }, 500); };
+  ov.addEventListener("click", end);
+  // Unicorn: path along the rainbow bridge
+  const bridge = u => ({x: 200 + 600 * u, y: (1 - u) * (1 - u) * 275 + 2 * u * (1 - u) * -120 + u * u * 275});
+  const truckPath = t => {
+    if (t < 1400) { const u = ease(seg(t, 0, 1400)); return [-160 + 400 * u, 460, 0]; }
+    if (t < 1900) { const u = seg(t, 1400, 1900); return [240 + 160 * u, 460 - 80 * u, -27]; }
+    if (t < 3100) { const u = seg(t, 1900, 3100); return [400 + 200 * u, 380 - 4 * 230 * u * (1 - u), -27 + 54 * u]; }
+    if (t < 3600) { const u = seg(t, 3100, 3600); return [600 + 160 * u, 380 + 80 * u, 27 * (1 - u)]; }
+    const u = ease(seg(t, 3600, 4600)); return [760 + 420 * u, 460, 0];
+  };
+  const step = now => {
+    if (stop) return;
+    const t = now - t0;
+    for (const s of svg.querySelectorAll(".st")) s.setAttribute("opacity", .4 + .6 * Math.abs(Math.sin(t / 400 + +s.getAttribute("cx"))));
+    if (th === "unicorn") {
+      $f("castle").setAttribute("transform", `translate(0 ${400 * (1 - ease(seg(t, 0, 1300)))})`);
+      for (const p of svg.querySelectorAll(".rbw")) { const L = 760; p.setAttribute("stroke-dasharray", L); p.setAttribute("stroke-dashoffset", L * (1 - ease(seg(t, 1200, 2300)))); }
+      for (let k = 0; k < 6; k++) {
+        const u = seg(t, 2300 + k * 300, 4300 + k * 300), el = $f("fm" + k);
+        if (u <= 0 || u >= 1) { el.setAttribute("opacity", 0); continue; }
+        const a = bridge(u), b = bridge(Math.min(1, u + .01)), ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+        el.setAttribute("opacity", 1); el.setAttribute("transform", `translate(${a.x} ${a.y - 10 - 10 * Math.abs(Math.sin(t / 90))}) rotate(${ang * .8}) translate(-55 -85)`);
+      }
+      once("u1", t, 2300, () => pop(500, 70, 50));
+    } else if (th === "trucks") {
+      const [x, y, r] = truckPath(t);
+      $f("ftruck").setAttribute("transform", `translate(${x} ${y}) rotate(${r}) translate(-85 -119)`);
+      once("land", t, 3150, () => pop(640, 380, 110));
+      if (t > 1900 && t < 3100 && Math.random() < .5) pop(x - 70, y - 60, 3);
+    } else if (th === "soccer") {
+      for (const f of svg.querySelectorAll(".fan")) { const ph = t / 260 - +f.dataset.x * .45; f.setAttribute("transform", `translate(0 ${-16 * Math.max(0, Math.sin(ph)) * seg(t, 0, 600)})`); }
+      const u = ease(seg(t, 1200, 2900));
+      $f("trophy").setAttribute("transform", `translate(0 ${320 * (1 - u)})`);
+      $f("glow").setAttribute("r", 110 + 18 * Math.sin(t / 200)); $f("glow").setAttribute("opacity", .15 + .2 * u);
+      once("s1", t, 2900, () => pop(500, 300, 120)); once("s2", t, 3600, () => pop(300, 260, 60)); once("s3", t, 3900, () => pop(700, 260, 60));
+    } else {
+      const c = $f("fcount"), n = t < 700 ? "3" : t < 1400 ? "2" : t < 2100 ? "1" : t < 3000 ? "LIFT OFF!" : "";
+      const ph = (t % 700) / 700; c.textContent = n;
+      c.setAttribute("font-size", n.length > 1 ? 110 : 190);
+      c.setAttribute("opacity", n ? (n.length > 1 ? 1 - seg(t, 2500, 3000) : 1 - ph * .6) : 0);
+      c.setAttribute("transform", `translate(500 280) scale(${n.length > 1 ? 1 : 1.25 - .35 * ph}) translate(-500 -280)`);
+      const lift = seg(t, 2100, 4200), ry = 470 - 900 * lift * lift;
+      $f("frocket").setAttribute("transform", `translate(${500 + (t > 2100 ? Math.sin(t / 40) * 2 : 0)} ${ry})`);
+      $f("flame").setAttribute("transform", `translate(0 ${10}) scale(${t > 1800 ? .8 + Math.random() * .5 : .25})`);
+      if (t > 2100 && t < 3800 && Math.random() < .6) pop(500, ry + 20, 4);
+      const z = seg(t, 3600, T - 600);
+      for (const s of svg.querySelectorAll(".zs")) { const sx = +s.dataset.x, sy = +s.dataset.y, k = 1 + 2.5 * z * z;
+        s.setAttribute("cx", 500 + (sx - 500) * k); s.setAttribute("cy", 300 + (sy - 300) * k); }
+      $f("planets").setAttribute("opacity", seg(t, 3500, 4000));
+      $f("saturn").setAttribute("transform", `translate(${1150 - 1350 * z} ${180 + 40 * z}) scale(${.6 + z})`);
+      $f("mars").setAttribute("transform", `translate(${-120 + 700 * z} ${110 + 60 * z}) scale(${.6 + z * .8})`);
+      $f("earth").setAttribute("transform", `translate(${200 - 80 * z} ${640 - 120 * seg(t, 3600, 4400) + 200 * z}) scale(${1.3 - .5 * z})`);
+      $f("pad").setAttribute("opacity", 1 - seg(t, 3000, 3600));
+    }
+    bigText(t); fireworks(t);
+    if (t < T) return requestAnimationFrame(step);
+    end();
   };
   requestAnimationFrame(step);
 }
@@ -432,7 +562,8 @@ function celebrate(n) {
       r: 0, vr: (Math.random() - .5) * .2, w: 2 + Math.random() * 3, h: 0, gl: true, shape: Math.random() < .6 ? "star" : "dot", c: GLITTER[i % GLITTER.length], t: 0, life: 200, ph: Math.random() * 6.3}); }, 250);
   }
   if (!FX.run) { FX.run = true; requestAnimationFrame(fxTick); }
-  if (n >= 5 && n % 5 === 0) setTimeout(() => leap(n === 5 ? 1 : n === 10 ? 3 : 10), 350);
+  if (n % 20 === 0) setTimeout(finale, 450);              // 20, 40, 60…: the big finale
+  else if (n >= 5 && n % 5 === 0) setTimeout(() => leap(n === 5 ? 1 : n === 10 ? 3 : 10), 350);
 }
 
 const $ = id => document.getElementById(id);
